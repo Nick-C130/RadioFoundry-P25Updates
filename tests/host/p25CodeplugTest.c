@@ -424,21 +424,25 @@ static void test_trunk_load(void)
 	c.contact = 0;
 	// Talk group ranges in the RX group list: followed beside the contacts, and they survive the record round trip
 	// (old firmware, reading contacts only, stops at the marker and still sees TG 202)
-	listen_list_t gr = { .count = 2, .contacts = { 1, 2 }, .nranges = 2,
-			     .ranges = { { 10101, 10199 }, { 20101, 20151 } } };
+	listen_list_t gr = { .count = 2, .contacts = { 1, 2 } };
 	strcpy(gr.name, "Ranges");
 	CHECK(codeplug_set_listen_list(1, &gr));
+	codeplug_tg_range_t rset[2] = { { 10101, 10199 }, { 20101, 20151 } };
+	CHECK(codeplug_set_listen_ranges(1, rset, 2));
 	listen_list_t back;
-	CHECK(codeplug_listen_list(1, &back) && back.count == 2 && back.contacts[1] == 2 && back.nranges == 2 &&
-	      back.ranges[0].lo == 10101 && back.ranges[0].hi == 10199 && back.ranges[1].lo == 20101 &&
-	      back.ranges[1].hi == 20151);
+	codeplug_tg_range_t rback[CODEPLUG_LIST_RANGES];
+	CHECK(codeplug_listen_list(1, &back) && back.count == 2 && back.contacts[1] == 2);
+	CHECK(codeplug_listen_ranges(1, rback) == 2 && rback[0].lo == 10101 && rback[0].hi == 10199 &&
+	      rback[1].lo == 20101 && rback[1].hi == 20151);
 	c.listen_list = 1;
 	CHECK(p25_trunk_load(21, &c, &cfg) && cfg.talk_group == 201 && cfg.ngroups == 1 && cfg.groups[0] == 202 &&
 	      cfg.nranges == 2 && cfg.ranges[0].lo == 10101 && cfg.ranges[1].hi == 20151);
-	// A range with lo past hi, or more than fit the record, is refused
-	listen_list_t bad = { .count = 0, .nranges = 1, .ranges = { { 200, 100 } } };
+	// A range with lo past hi is refused; the list it is added to is left unchanged
+	listen_list_t bad = { .count = 1, .contacts = { 1 } };
 	strcpy(bad.name, "Bad");
-	CHECK(!codeplug_set_listen_list(2, &bad));
+	CHECK(codeplug_set_listen_list(2, &bad));
+	codeplug_tg_range_t rbad[1] = { { 200, 100 } };
+	CHECK(!codeplug_set_listen_ranges(2, rbad, 1));
 	c.contact = 0;
 	c.listen_list = 0;
 	CHECK(p25_trunk_load(21, &c, &cfg) && cfg.ngroups == 0 && cfg.nranges == 0);

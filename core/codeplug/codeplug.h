@@ -234,13 +234,15 @@ typedef struct {
 	char name[CODEPLUG_NAME_LEN + 1];
 	uint8_t count;
 	uint16_t contacts[CODEPLUG_LIST_LEN];	// contact indices, 1-based
-	// Talkgroup ranges (P25 trunking): inclusive lo..hi, followed beside the contacts. Stored in the record's spare
-	// contact slots after a marker, so firmware without this reads the contacts and ignores the ranges
-	uint8_t nranges;
-	struct {
-		uint16_t lo, hi;
-	} ranges[CODEPLUG_LIST_RANGES];
 } listen_list_t;
+
+// Talkgroup ranges (P25 trunking): inclusive lo..hi, stored in an RX group list's record after its contacts,
+// behind a marker, so firmware without this reads the contacts and stops at the marker. They are kept out of
+// listen_list_t and read with codeplug_listen_ranges(), so the many read paths that only want the contacts (DMR
+// voice, the UI, scan) don't carry the range array on their stacks. P25 reads both.
+typedef struct {
+	uint16_t lo, hi;
+} codeplug_tg_range_t;
 
 // The radio's own DMR ID from the general settings, 0 if none is stored
 uint32_t codeplug_dmr_id(void);
@@ -254,6 +256,9 @@ typedef bool (*codeplug_contact_fn)(uint16_t index, const contact_t *c, void *ct
 bool codeplug_contacts_each(codeplug_contact_fn fn, void *ctx);
 // RX group lists 1..CODEPLUG_LISTS_MAX; false if unused or unreadable
 bool codeplug_listen_list(uint16_t index, listen_list_t *out);
+// The talkgroup ranges packed after an RX group list's contacts (P25 trunking). Fills out[] and returns how many,
+// 0 when the list has none or can't be read. Separate from codeplug_listen_list so common reads skip the array.
+uint8_t codeplug_listen_ranges(uint16_t index, codeplug_tg_range_t out[CODEPLUG_LIST_RANGES]);
 // The contact a channel talks to by default: its TX contact, else the first talkgroup of its RX group list; 0 when
 // it has neither (then talkgroup 9). codeplug_talk.c, docs/spec/dmr-voice.md 2
 uint16_t codeplug_channel_talk_contact(const channel_t *ch);
@@ -262,6 +267,10 @@ bool codeplug_set_dmr_id(uint32_t id);		// 1..CODEPLUG_DMR_ID_MAX, 0 = none
 bool codeplug_set_contact(uint16_t index, const contact_t *c);
 bool codeplug_delete_contact(uint16_t index);
 bool codeplug_set_listen_list(uint16_t index, const listen_list_t *l);
+// Pack talkgroup ranges after the list's existing contacts (P25 trunking), rewriting the record. n up to
+// CODEPLUG_LIST_RANGES; n == 0 clears them. False if the list is unreadable, a range is invalid (lo == 0, hi < lo)
+// or the ranges don't fit beside the contacts.
+bool codeplug_set_listen_ranges(uint16_t index, const codeplug_tg_range_t *ranges, uint8_t n);
 bool codeplug_delete_listen_list(uint16_t index);
 // The first contact with this ID: group true finds a talkgroup (or all call for 0xFFFFFF), false a private contact.
 // Reads every contact record (24 KB of flash) in the worst case: cache the answer

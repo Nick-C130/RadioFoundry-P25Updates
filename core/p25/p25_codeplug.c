@@ -285,9 +285,11 @@ bool p25_trunk_load(uint16_t number, const channel_t *ch, p25_trunk_cfg_t *out)
 	out->nranges = 0;
 	listen_list_t gl;
 	if (ch->listen_list != 0u && codeplug_listen_list(ch->listen_list, &gl)) {
-		for (uint8_t i = 0; i < gl.nranges && out->nranges < CODEPLUG_LIST_RANGES; i++) {
-			out->ranges[out->nranges].lo = gl.ranges[i].lo;
-			out->ranges[out->nranges].hi = gl.ranges[i].hi;
+		codeplug_tg_range_t rr[CODEPLUG_LIST_RANGES];
+		uint8_t nr = codeplug_listen_ranges(ch->listen_list, rr);
+		for (uint8_t i = 0; i < nr && out->nranges < CODEPLUG_LIST_RANGES; i++) {
+			out->ranges[out->nranges].lo = rr[i].lo;
+			out->ranges[out->nranges].hi = rr[i].hi;
 			out->nranges++;
 		}
 		for (uint8_t i = 0; i < gl.count && i < CODEPLUG_LIST_LEN; i++) {

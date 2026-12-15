@@ -1746,53 +1746,110 @@ bool codeplug_listen_list(uint16_t index, listen_list_t *out)
 	if (slots > CODEPLUG_LIST_LEN) {
 		slots = CODEPLUG_LIST_LEN;
 	}
-	unsigned i = 0;
-	for (; i < slots; i++) {
+	for (unsigned i = 0; i < slots; i++) {
 		uint16_t c = le16(&r[ZONE_NAME_LEN + 2u * i]);
-		if (c == LIST_RANGE_MARK) {	// talkgroup ranges follow
+		if (c == LIST_RANGE_MARK) {	// talkgroup ranges follow, read with codeplug_listen_ranges()
+			break;
+		}
+		if (c == 0 || c > CODEPLUG_CONTACTS_MAX) {
+			break;		// end of the contacts
+		}
+		out->contacts[out->count++] = c;
+	}
+	return true;
+}
+
+uint8_t codeplug_listen_ranges(uint16_t index, codeplug_tg_range_t out[CODEPLUG_LIST_RANGES])
+{
+	uint8_t n;
+	uint8_t r[LIST_SIZE];
+	storage_lock();
+	bool ok = source == CODEPLUG_OPENFW && index >= 1 && index <= CODEPLUG_LISTS_MAX &&
+		  flash_read(LIST_COUNTS + (index - 1u), &n, 1) && n != 0 && n != 0xFF &&
+		  flash_read(LIST_BASE + (index - 1u) * LIST_SIZE, r, sizeof(r));
+	storage_unlock();
+	if (!ok) {
+		return 0;
+	}
+	unsigned slots = n - 1u;
+	if (slots > CODEPLUG_LIST_LEN) {
+		slots = CODEPLUG_LIST_LEN;
+	}
+	unsigned i = 0;
+	for (; i < slots; i++) {	// skip past the contacts to the marker
+		uint16_t c = le16(&r[ZONE_NAME_LEN + 2u * i]);
+		if (c == LIST_RANGE_MARK) {
 			i++;
 			break;
 		}
 		if (c == 0 || c > CODEPLUG_CONTACTS_MAX) {
-			return true;	// end of the contacts, no ranges
+			return 0;	// end of the contacts, no ranges
 		}
-		out->contacts[out->count++] = c;
+		if (i + 1u == slots) {
+			return 0;	// contacts ran to the end, no marker
+		}
 	}
-	// Talkgroup ranges after the marker: inclusive lo, hi pairs
-	for (; i + 1u < slots && out->nranges < CODEPLUG_LIST_RANGES; i += 2u) {
+	uint8_t nranges = 0;
+	for (; i + 1u < slots && nranges < CODEPLUG_LIST_RANGES; i += 2u) {
 		uint16_t lo = le16(&r[ZONE_NAME_LEN + 2u * i]);
 		uint16_t hi = le16(&r[ZONE_NAME_LEN + 2u * (i + 1u)]);
 		if (lo == 0 || hi == 0 || hi < lo) {
 			break;
 		}
-		out->ranges[out->nranges].lo = lo;
-		out->ranges[out->nranges].hi = hi;
-		out->nranges++;
+		out[nranges].lo = lo;
+		out[nranges].hi = hi;
+		nranges++;
 	}
-	return true;
+	return nranges;
 }
 
 bool codeplug_set_listen_list(uint16_t index, const listen_list_t *l)
 {
 	uint8_t r[LIST_SIZE];
-	unsigned slots_used = l->count + (l->nranges ? 1u + 2u * l->nranges : 0u);
-	if (index < 1 || index > CODEPLUG_LISTS_MAX || l->count > CODEPLUG_LIST_LEN ||
-	    l->nranges > CODEPLUG_LIST_RANGES || slots_used > CODEPLUG_LIST_LEN || l->name[0] == '\0') {
+	if (index < 1 || index > CODEPLUG_LISTS_MAX || l->count > CODEPLUG_LIST_LEN || l->name[0] == '\0') {
 		return false;
 	}
 	memset(r, 0, sizeof(r));
 	put_name(r, l->name, CODEPLUG_NAME_LEN);
-	unsigned slot = 0;
 	for (unsigned i = 0; i < l->count; i++) {
 		if (l->contacts[i] == 0 || l->contacts[i] > CODEPLUG_CONTACTS_MAX) {
 			return false;
 		}
-		put16(&r[ZONE_NAME_LEN + 2u * slot++], l->contacts[i]);
+		put16(&r[ZONE_NAME_LEN + 2u * i], l->contacts[i]);
 	}
-	if (l->nranges) {
+	uint8_t n = (uint8_t)(l->count + 1u);
+	storage_lock();
+	// The record first, then the count that makes it visible
+	bool ok = materialize() && flash_write(LIST_BASE + (index - 1u) * LIST_SIZE, r, sizeof(r)) &&
+		  flash_write(LIST_COUNTS + (index - 1u), &n, 1);
+	if (ok) {
+		serial++;
+	}
+	storage_unlock();
+	return ok;
+}
+
+bool codeplug_set_listen_ranges(uint16_t index, const codeplug_tg_range_t *ranges, uint8_t n)
+{
+	listen_list_t l;		// cold path (editing), so the record and the list sit on the stack here
+	if (n > CODEPLUG_LIST_RANGES || !codeplug_listen_list(index, &l)) {
+		return false;
+	}
+	unsigned slots_used = l.count + (n ? 1u + 2u * n : 0u);
+	if (slots_used > CODEPLUG_LIST_LEN) {
+		return false;
+	}
+	uint8_t r[LIST_SIZE];
+	memset(r, 0, sizeof(r));
+	put_name(r, l.name, CODEPLUG_NAME_LEN);
+	unsigned slot = 0;
+	for (unsigned i = 0; i < l.count; i++) {
+		put16(&r[ZONE_NAME_LEN + 2u * slot++], l.contacts[i]);
+	}
+	if (n) {
 		put16(&r[ZONE_NAME_LEN + 2u * slot++], LIST_RANGE_MARK);
-		for (unsigned i = 0; i < l->nranges; i++) {
-			uint16_t lo = l->ranges[i].lo, hi = l->ranges[i].hi;
+		for (unsigned i = 0; i < n; i++) {
+			uint16_t lo = ranges[i].lo, hi = ranges[i].hi;
 			if (lo == 0 || hi < lo || hi >= LIST_RANGE_MARK) {
 				return false;
 			}
@@ -1800,11 +1857,10 @@ bool codeplug_set_listen_list(uint16_t index, const listen_list_t *l)
 			put16(&r[ZONE_NAME_LEN + 2u * slot++], hi);
 		}
 	}
-	uint8_t n = (uint8_t)(slots_used + 1u);
+	uint8_t cnt = (uint8_t)(slots_used + 1u);
 	storage_lock();
-	// The record first, then the count that makes it visible
 	bool ok = materialize() && flash_write(LIST_BASE + (index - 1u) * LIST_SIZE, r, sizeof(r)) &&
-		  flash_write(LIST_COUNTS + (index - 1u), &n, 1);
+		  flash_write(LIST_COUNTS + (index - 1u), &cnt, 1);
 	if (ok) {
 		serial++;
 	}
