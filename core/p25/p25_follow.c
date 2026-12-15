@@ -404,6 +404,9 @@ static bool group_wanted(const p25_follow_t *f, uint16_t tg, uint32_t now)
 	for (uint8_t i = 0; i < c->ngroups; i++)
 		if (c->groups[i] == tg)
 			return true;
+	for (uint8_t i = 0; i < c->nranges; i++)
+		if (tg >= c->ranges[i].lo && tg <= c->ranges[i].hi)
+			return true;
 	return false;
 }
 

@@ -282,8 +282,14 @@ bool p25_trunk_load(uint16_t number, const channel_t *ch, p25_trunk_cfg_t *out)
 	out->talk_group = unit ? (uint16_t)P25_CP_TG_DEFAULT : (uint16_t)tg;
 	// The RX group list's talk groups, followed beside it (a unit or all call in the list is not a group to follow)
 	out->ngroups = 0;
+	out->nranges = 0;
 	listen_list_t gl;
 	if (ch->listen_list != 0u && codeplug_listen_list(ch->listen_list, &gl)) {
+		for (uint8_t i = 0; i < gl.nranges && out->nranges < CODEPLUG_LIST_RANGES; i++) {
+			out->ranges[out->nranges].lo = gl.ranges[i].lo;
+			out->ranges[out->nranges].hi = gl.ranges[i].hi;
+			out->nranges++;
+		}
 		for (uint8_t i = 0; i < gl.count && i < CODEPLUG_LIST_LEN; i++) {
 			contact_t c;
 			if (gl.contacts[i] == 0u || !codeplug_contact(gl.contacts[i], &c) || c.type != CONTACT_GROUP ||

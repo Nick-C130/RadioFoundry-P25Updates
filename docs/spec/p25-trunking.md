@@ -199,7 +199,7 @@ that stays, up to 5 min (a roam now waits only the stay time). PTT pressed durin
 A lock (`p25_follow_lock`) stops automatic searches until unlocked; roam now still searches. A search takes about 2 s
 per site at most.
 
-Following a grant (group: `talk_group`, the `groups` list, or every group with `P25_FOLLOW_ALL_GROUPS`; unit to unit:
+Following a grant (group: `talk_group`, the `groups` list, a `ranges` match, or every group with `P25_FOLLOW_ALL_GROUPS`; unit to unit:
 to or from `unit_id`, unless `P25_FOLLOW_NO_UNIT`):
 
 | Grant | Result |
@@ -298,6 +298,7 @@ caller refused, and waits on a busy inbound channel.
 | `hold_ms` | `sys.hold_s` x 1000 (0: no hold) |
 | `fallback_ms` | none yet: 0, never (the fallback channel is read, not used) |
 | `groups[]` | the channel's RX group list: its talk groups (1 to 0xFFFF; units, all call and `talk_group` left out, no repeats; `p25_trunk_cfg_t.groups`) |
+| `ranges[]` | the same RX group list's inclusive talk group ranges (lo..hi), followed too; up to `CODEPLUG_LIST_RANGES` (8); packed in the list record after its contacts ([open-firmware-cps.md](open-firmware-cps.md) 7.3.6) |
 | `roam_dbm`, `roam_hyst_db` | `sys.roam_dbm` when below 0, else the radio's roaming threshold (`radio_settings_t.roam_rssi_dbm`, -105 dBm); the radio's hysteresis (`roam_hyst_db`, 6 dB) |
 | `voice_lost_ms`, `call_max_ms`, `P25_FOLLOW_NO_UNIT` | none yet |
 

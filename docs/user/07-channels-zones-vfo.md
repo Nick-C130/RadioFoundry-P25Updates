@@ -427,6 +427,10 @@ moves to another site.
 - The channel follows its talkgroup (its **Contact**, or else the first talkgroup of its **RX group list**) and every
   other talkgroup in its RX group list. For one talkgroup, set **Contact** and leave **RX group list** empty. Calls to
   other talkgroups are followed only with digital monitor on, or when the channel is set to follow every group.
+- An RX group list can also hold **talkgroup ranges** for trunking, so you can follow a block of talkgroups without a
+  contact for each. In the editor's RX group list, type them in **Talkgroup ranges** as `10101-10199, 20101-20151` (a
+  bare number is a single talkgroup). Up to 8 ranges, followed alongside the list's contacts. One list holds 32 entries
+  in all, and a range costs two of them plus one, so contacts + 1 + 2 x ranges must not exceed 32.
 - A system whose control messages fail their checksum is heard with the channel's **Accept Invalid CRC** on
   ([Accept invalid CRC](09-dmr.md#accept-invalid-crc)).
 - Calls to one unit and emergency are not there yet.

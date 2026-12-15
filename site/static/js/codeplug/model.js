@@ -37,7 +37,7 @@ export function decode(image) {
 		const count = b[LIST_COUNTS + n - 1];
 		if (count === 0 || count === 0xFF) continue;
 		const l = decodeList(b.subarray(LISTS + (n - 1) * LIST_SIZE, LISTS + n * LIST_SIZE), count);
-		m.rxLists.push({ number: n, name: l.name, contacts: l.contacts.map((x) => find(m.contacts, x)) });
+		m.rxLists.push({ number: n, name: l.name, contacts: l.contacts.map((x) => find(m.contacts, x)), ranges: l.ranges || [] });
 	}
 	for (let n = 1; n <= LIMITS.aprs; n++) {
 		const a = decodeAprs(b.subarray(APRS_BASE + (n - 1) * APRS_SIZE, APRS_BASE + n * APRS_SIZE));
@@ -204,11 +204,13 @@ export function encode(m) {
 			if (count !== 0 && count !== 0xFF) b[LIST_COUNTS + n - 1] = 0;
 			continue;
 		}
-		const want = { name: l.name, contacts: l.contacts.map(refNumber).filter((x) => x).slice(0, 32) };
+		const want = { name: l.name, contacts: l.contacts.map(refNumber).filter((x) => x).slice(0, 32), ranges: (l.ranges || []).slice(0, 8) };
 		const have = count !== 0 && count !== 0xFF ? decodeList(r, count) : null;
-		if (!have || have.name !== want.name || have.contacts.join() !== want.contacts.join()) {
-			encodeList(want, r);
-			b[LIST_COUNTS + n - 1] = want.contacts.length + 1;
+		const same = have && have.name === want.name && have.contacts.join() === want.contacts.join() &&
+			JSON.stringify(have.ranges) === JSON.stringify(want.ranges);
+		if (!same) {
+			const used = encodeList(want, r);
+			b[LIST_COUNTS + n - 1] = used + 1;
 		}
 	}
 

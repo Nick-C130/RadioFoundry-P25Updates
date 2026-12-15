@@ -83,6 +83,11 @@ typedef struct {
 	bool tdma;		// a two-slot (Phase 2) identifier: followed only with cfg.phase2
 } p25_follow_iden_t;
 
+// An inclusive talk group range the follower follows (an RX group list's; docs/spec/p25-trunking.md)
+typedef struct {
+	uint16_t lo, hi;
+} p25_tg_range_t;
+
 typedef struct {
 	uint32_t wacn;		// P25_FOLLOW_WACN_ANY: any
 	uint16_t sysid;		// P25_FOLLOW_SYSID_ANY: any
@@ -92,6 +97,8 @@ typedef struct {
 	uint16_t talk_group;	// 0 none
 	uint8_t ngroups;	// more talk groups followed
 	const uint16_t *groups;
+	uint8_t nranges;	// talk group ranges followed too (the RX group list's)
+	const p25_tg_range_t *ranges;
 	uint8_t ncc;		// control channels in hunt order, the first the primary
 	const p25_follow_cc_t *cc;
 	uint16_t iden_set;	// bit n: iden[n] is programmed

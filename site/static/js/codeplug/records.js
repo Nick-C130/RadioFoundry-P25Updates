@@ -202,21 +202,45 @@ export function encodeContact(c, r) {
 
 // --- RX group lists (7.3.6) ---
 
+const LIST_RANGE_MARK = 0xFFFE;	// a slot holding this: inclusive lo, hi talkgroup range pairs follow (7.3.6)
+
 export function decodeList(r, count) {
-	const out = { name: getName(r, 0, 16), contacts: [] };
-	for (let i = 0; i < Math.min(count - 1, 32); i++) {
+	const out = { name: getName(r, 0, 16), contacts: [], ranges: [] };
+	const slots = Math.min(count - 1, 32);
+	let i = 0;
+	for (; i < slots; i++) {
 		const c = u16(r, 16 + 2 * i);
-		if (c === 0 || c > 1024) break;
+		if (c === LIST_RANGE_MARK) { i++; break; }	// talkgroup ranges follow
+		if (c === 0 || c > 1024) return out;		// end of the contacts, no ranges
 		out.contacts.push(c);
+	}
+	for (; i + 1 < slots && out.ranges.length < 8; i += 2) {
+		const lo = u16(r, 16 + 2 * i), hi = u16(r, 16 + 2 * (i + 1));
+		if (lo === 0 || hi === 0 || hi < lo) break;
+		out.ranges.push([lo, hi]);
 	}
 	return out;
 }
 
+// Returns the number of slots used (for the count byte). Ranges go after the contacts, behind a marker.
 export function encodeList(l, r) {
 	r.fill(0, 0, LIST_SIZE);
 	putName(r, 0, 16, l.name);
-	l.contacts.slice(0, 32).forEach((n, i) => put16(r, 16 + 2 * i, n));
-	return r;
+	let slot = 0;
+	for (const n of l.contacts.slice(0, 32)) {
+		if (slot >= 32) break;
+		put16(r, 16 + 2 * slot++, n);
+	}
+	const ranges = (l.ranges || []).slice(0, 8);
+	if (ranges.length && slot + 3 <= 32) {	// room for the marker and at least one lo, hi pair
+		put16(r, 16 + 2 * slot++, LIST_RANGE_MARK);
+		for (const [lo, hi] of ranges) {
+			if (slot + 2 > 32) break;
+			put16(r, 16 + 2 * slot++, lo);
+			put16(r, 16 + 2 * slot++, hi);
+		}
+	}
+	return slot;
 }
 
 // --- DTMF contacts (7.3.7) ---

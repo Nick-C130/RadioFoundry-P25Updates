@@ -361,6 +361,25 @@ function bulkSet(tab, g) {
 	});
 }
 
+// "10101-10199, 20101-20151" <-> [[lo,hi],...]; a bare "123" is the single-talkgroup range 123-123
+function rangesToText(ranges) {
+	return (ranges || []).map(([lo, hi]) => (lo === hi ? `${lo}` : `${lo}-${hi}`)).join(", ");
+}
+function parseRanges(text, nContacts, t) {
+	const parts = text.split(",").map((s) => s.trim()).filter((s) => s);
+	const out = [];
+	for (const p of parts) {
+		const m = p.match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+		if (!m) return { error: t("editor.rx_list_ranges_bad", { part: p }) };
+		const lo = Number(m[1]), hi = m[2] === undefined ? lo : Number(m[2]);
+		if (lo < 1 || hi > 65533 || hi < lo) return { error: t("editor.rx_list_ranges_bad", { part: p }) };
+		out.push([lo, hi]);
+	}
+	if (out.length > 8) return { error: t("editor.rx_list_ranges_many") };
+	if (nContacts + (out.length ? 1 + 2 * out.length : 0) > 32) return { error: t("editor.rx_list_ranges_full") };
+	return { value: out };
+}
+
 function openRecord(tab, r) {
 	if (tab === "channels") {
 		// a channel of a kind keeps its stand-in record (channelmodes.js syncModes), whatever the form's hidden fields hold
@@ -372,8 +391,15 @@ function openRecord(tab, r) {
 		membersDialog(t("editor.zone_title", { name: r.name }), r.channels, [...S.model.channels].sort((a, b) => a.number - b.number), LIMITS.zoneChannels, t,
 			(c) => `${c.number} · ${c.name}`, (list) => change(t("editor.undo.edit"), () => (r.channels = list)));
 	} else if (tab === "rxLists") {
+		// Talkgroup ranges (P25 trunking): entered as "10101-10199, 20101-20151" and packed into the list after its
+		// contacts. A range needs 2 of the list's 32 slots plus one marker, so contacts + 1 + 2*ranges must fit.
+		const rangesInput = h("input", { type: "text", value: rangesToText(r.ranges || []), spellcheck: "false",
+			placeholder: "10101-10199, 20101-20151" });
 		membersDialog(t("editor.rx_list_title", { name: r.name }), r.contacts, S.model.contacts.filter((c) => c.type === "group"), LIMITS.rxListContacts, t,
-			(c) => `${c.name} (${c.id})`, (list) => change(t("editor.undo.edit"), () => (r.contacts = list)));
+			(c) => `${c.name} (${c.id})`, (list, ranges) => change(t("editor.undo.edit"), () => { r.contacts = list; r.ranges = ranges; }),
+			{ node: h("div", { class: "form-row" }, h("label", {}, t("editor.rx_list_ranges")), rangesInput,
+				h("span", { class: "small muted" }, t("editor.rx_list_ranges_help"))),
+			  collect: () => parseRanges(rangesInput.value, r.contacts.length, t) });
 	}
 }
 

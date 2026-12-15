@@ -135,6 +135,11 @@ typedef struct {
 	// The channel's RX group list: its talk groups (1 .. 0xFFFF, not talk_group), followed beside talk_group
 	uint8_t ngroups;
 	uint16_t groups[CODEPLUG_LIST_LEN];
+	// Talk group ranges from the RX group list, followed beside the groups (docs/spec/p25-trunking.md)
+	uint8_t nranges;
+	struct {
+		uint16_t lo, hi;
+	} ranges[CODEPLUG_LIST_RANGES];
 } p25_trunk_cfg_t;
 // Channel number's set-up from its tag, its system and its record ch; false when it isn't a live P25 trunked channel
 // or its system is missing

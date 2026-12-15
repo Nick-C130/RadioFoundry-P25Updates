@@ -422,8 +422,26 @@ static void test_trunk_load(void)
 	c.contact = 2;
 	CHECK(p25_trunk_load(21, &c, &cfg) && cfg.talk_group == 202 && cfg.ngroups == 1 && cfg.groups[0] == 201);
 	c.contact = 0;
+	// Talk group ranges in the RX group list: followed beside the contacts, and they survive the record round trip
+	// (old firmware, reading contacts only, stops at the marker and still sees TG 202)
+	listen_list_t gr = { .count = 2, .contacts = { 1, 2 }, .nranges = 2,
+			     .ranges = { { 10101, 10199 }, { 20101, 20151 } } };
+	strcpy(gr.name, "Ranges");
+	CHECK(codeplug_set_listen_list(1, &gr));
+	listen_list_t back;
+	CHECK(codeplug_listen_list(1, &back) && back.count == 2 && back.contacts[1] == 2 && back.nranges == 2 &&
+	      back.ranges[0].lo == 10101 && back.ranges[0].hi == 10199 && back.ranges[1].lo == 20101 &&
+	      back.ranges[1].hi == 20151);
+	c.listen_list = 1;
+	CHECK(p25_trunk_load(21, &c, &cfg) && cfg.talk_group == 201 && cfg.ngroups == 1 && cfg.groups[0] == 202 &&
+	      cfg.nranges == 2 && cfg.ranges[0].lo == 10101 && cfg.ranges[1].hi == 20151);
+	// A range with lo past hi, or more than fit the record, is refused
+	listen_list_t bad = { .count = 0, .nranges = 1, .ranges = { { 200, 100 } } };
+	strcpy(bad.name, "Bad");
+	CHECK(!codeplug_set_listen_list(2, &bad));
+	c.contact = 0;
 	c.listen_list = 0;
-	CHECK(p25_trunk_load(21, &c, &cfg) && cfg.ngroups == 0);
+	CHECK(p25_trunk_load(21, &c, &cfg) && cfg.ngroups == 0 && cfg.nranges == 0);
 
 	// The channel's own "no fallback"; a fallback renamed under the system: none
 	t.flags = P25_TAG_NO_FALLBACK;

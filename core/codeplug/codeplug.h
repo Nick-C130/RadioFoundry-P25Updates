@@ -229,10 +229,17 @@ typedef struct {
 	uint8_t timeslot;	// 1 or 2 overrides the channel's, 0 = the channel's
 } contact_t;
 
+#define CODEPLUG_LIST_RANGES	8	// talkgroup ranges an RX group list can hold, packed after its contacts
 typedef struct {
 	char name[CODEPLUG_NAME_LEN + 1];
 	uint8_t count;
 	uint16_t contacts[CODEPLUG_LIST_LEN];	// contact indices, 1-based
+	// Talkgroup ranges (P25 trunking): inclusive lo..hi, followed beside the contacts. Stored in the record's spare
+	// contact slots after a marker, so firmware without this reads the contacts and ignores the ranges
+	uint8_t nranges;
+	struct {
+		uint16_t lo, hi;
+	} ranges[CODEPLUG_LIST_RANGES];
 } listen_list_t;
 
 // The radio's own DMR ID from the general settings, 0 if none is stored

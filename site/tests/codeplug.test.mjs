@@ -899,3 +899,19 @@ test("LZ4 with a dictionary: a patch decodes against the old block, and a plain 
 	assert.deepEqual(decodeBlock(plain, 4096), b);
 	assert.throws(() => decodeBlock(patch, 4096), /corrupt/);		// it needs the dictionary
 });
+
+test("RX group list talkgroup ranges survive encode/decode", () => {
+	const m = empty();
+	const tg = newContact({ name: "TG100", id: 100, type: "group" });
+	m.contacts.push(tg);
+	m.rxLists.push({ number: null, name: "PSN", contacts: [tg], ranges: [[10101, 10199], [20101, 20151]] });
+	const back = decode(encode(m));
+	assert.equal(back.rxLists.length, 1);
+	assert.deepEqual(back.rxLists[0].ranges, [[10101, 10199], [20101, 20151]]);
+	assert.deepEqual(back.rxLists[0].contacts.map((c) => c.id), [100]);
+	// A ranges-only list (no contacts) also round-trips
+	m.rxLists.push({ number: null, name: "Ranges", contacts: [], ranges: [[1, 65533]] });
+	const back2 = decode(encode(m));
+	assert.deepEqual(back2.rxLists[1].ranges, [[1, 65533]]);
+	assert.equal(back2.rxLists[1].contacts.length, 0);
+});

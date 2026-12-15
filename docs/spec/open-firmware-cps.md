@@ -513,7 +513,13 @@ Channels" zone after the real ones.
 | Address | Size | Content |
 | --- | --- | --- |
 | Flash image 0x8D620 | 76 bytes, padded to 0x80 | Per list: 0 = unused, otherwise the member count plus 1 |
-| Flash image 0x8D6A0 + 80 x (n-1) | 80 bytes each, 76 lists, to 0x8EE60 | Name 16 bytes (0xFF padded), then 32 contact indices (LE, 1-based; the first 0 ends the list) |
+| Flash image 0x8D6A0 + 80 x (n-1) | 80 bytes each, 76 lists, to 0x8EE60 | Name 16 bytes (0xFF padded), then up to 32 slots (LE): contact indices (1-based; 0 ends the list), optionally followed by talkgroup ranges (see below) |
+
+The member count byte counts all used slots (contacts, the ranges marker, and the range words). A slot holding `0xFFFE`
+marks the end of the contacts; the slots after it are inclusive talkgroup range pairs (lo, hi), each two LE words,
+up to 8, ending at a 0 word or the 32-slot limit. Contacts plus `1 + 2 x ranges` must fit in 32 slots. Ranges are for
+P25 trunking (followed beside the list's talkgroups); firmware without this feature reads a `0xFFFE` slot as "greater
+than the contact count" and stops, so it sees the contacts and ignores the ranges.
 
 #### 7.3.7 DTMF contact (EEPROM 0x2F88 + 32 x (n-1), n = 1..63)
 

@@ -591,7 +591,7 @@ export function formDialog(title, fields, record, t, onSave, opts = {}) {
 
 // --- Members of a zone or an RX group list ---
 
-export function membersDialog(title, members, pool, max, t, label, onSave) {
+export function membersDialog(title, members, pool, max, t, label, onSave, extra) {
 	let list = members.slice();
 	const filter = h("input", { type: "search", placeholder: t("editor.filter"), "aria-label": t("editor.filter") });
 	const avail = h("select", { multiple: true, size: 14, class: "members-list", "aria-label": t("editor.members.available") });
@@ -634,9 +634,20 @@ export function membersDialog(title, members, pool, max, t, label, onSave) {
 			h("div", { class: "members-actions" }, button(t("editor.members.add"), add), button(t("editor.members.remove"), del),
 				button(t("editor.move_up"), () => move(-1)), button(t("editor.move_down"), () => move(1))),
 			h("div", {}, h("h3", {}, t("editor.members.chosen")), chosen, count)),
+		extra ? extra.node : null,
+		extra ? (extra.err = h("span", { class: "small ed-err" })) : null,
 		h("div", { class: "confirm-actions" }, button(t("editor.cancel"), () => dlg.close()),
 			button(t("editor.save_record"), () => {
-				onSave(list);
+				let more;
+				if (extra) {
+					const res = extra.collect();
+					if (res.error) {
+						extra.err.textContent = res.error;
+						return;
+					}
+					more = res.value;
+				}
+				onSave(list, more);
 				dlg.close();
 			}, { primary: true })));
 	dlg.addEventListener("close", () => dlg.remove());

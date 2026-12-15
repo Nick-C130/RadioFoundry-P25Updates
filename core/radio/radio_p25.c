@@ -68,6 +68,7 @@ typedef struct {
 	p25_follow_cc_t cc[P25_CP_CTL_MAX];
 	p25_follow_iden_t iden[P25_FOLLOW_IDENS];
 	uint16_t groups[CODEPLUG_LIST_LEN];	// the channel's RX group list: followed beside its talk group
+	p25_tg_range_t ranges[CODEPLUG_LIST_RANGES];	// ... and its talk group ranges
 	// The last retune the follower asked (its tune hook, from either task): want moves past done until the radio
 	// task has carried it out
 	volatile uint8_t want, done;
@@ -589,6 +590,12 @@ static void trunk_params(p25_trunk_t *t, const p25_trunk_cfg_t *l, bool tx, bool
 	c->ngroups = l->ngroups;
 	memcpy(t->groups, l->groups, sizeof(t->groups));
 	c->groups = t->groups;
+	c->nranges = l->nranges;
+	for (uint8_t i = 0; i < l->nranges; i++) {
+		t->ranges[i].lo = l->ranges[i].lo;
+		t->ranges[i].hi = l->ranges[i].hi;
+	}
+	c->ranges = t->ranges;
 	c->roam_dbm = l->sys.roam_dbm < 0 ? l->sys.roam_dbm : roam_dbm;	// 0 (or above): the radio's
 	c->roam_hyst_db = roam_hyst;
 	t->lock = false;

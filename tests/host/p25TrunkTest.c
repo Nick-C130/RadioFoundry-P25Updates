@@ -1711,6 +1711,25 @@ static void testFollowOptions(void)
 	CHECK(view(&f).state == P25_FOLLOW_VOICE, "a long call goes on");
 	run_ms(&f, 500);
 	CHECK(view(&f).state == P25_FOLLOW_CONTROL, "the longest call ends");
+	// Talk group ranges (the RX group list's): a grant inside a range is followed, one outside every range is not
+	static const p25_tg_range_t ranges[] = { { 10101, 10199 } };
+	cfg.nranges = 1;
+	cfg.ranges = ranges;
+	run_ms(&f, 3100);			// let the hold lapse
+	mk_net(b, 1, 1);
+	p25_follow_tsbk(&f, b, 0x5A5, now_ms);
+	mk_grant(b, P25_OP_GRP_V_GRANT, 0, 0x100A, 10150, 1);
+	p25_follow_tsbk(&f, b, 0x5A5, now_ms);
+	CHECK(view(&f).state == P25_FOLLOW_VOICE && view(&f).tg == 10150, "a grant inside a range is followed");
+	retune(&f);
+	unit_duid(&f, P25_DUID_TDU);
+	retune(&f);
+	run_ms(&f, 3100);
+	mk_net(b, 1, 1);
+	p25_follow_tsbk(&f, b, 0x5A5, now_ms);
+	mk_grant(b, P25_OP_GRP_V_GRANT, 0, 0x100A, 10200, 1);
+	p25_follow_tsbk(&f, b, 0x5A5, now_ms);
+	CHECK(view(&f).state == P25_FOLLOW_CONTROL, "a grant outside every range is not followed");
 	p25_follow_end(&f);
 }
 
