@@ -1158,6 +1158,20 @@ void ui_scan_toggle(void)
 		TR(SCAN_TOAST_SCANNING_BAND, "Scanning the band") : TR(SCAN_TOAST_SCANNING_ZONE, "Scanning this zone"));
 }
 
+// The scan key: on a P25 trunked channel it is Roam now (Tools > Scan still scans the zone from there). While a scan or
+// dual watch runs it does what it does elsewhere
+void ui_scan_key(void)
+{
+	bool busy = ui_st.scanning;
+#if CONFIG_DUAL_WATCH
+	busy = busy || ui_st.dual.on;
+#endif
+	if (!busy && ui_roam_trunked())
+		ui_roam_key(false);
+	else
+		ui_scan_toggle();
+}
+
 // A side key set to Scan skip: what the scan action's "Skip channel for now" does, without the menu. Nothing happens
 // (a toast says so) when no scan is running, so the key can't skip a channel of a radio that isn't scanning
 void ui_scan_skip(void)
@@ -2433,7 +2447,7 @@ void ui_app_key(const input_event_t *ev)
 			zone_step(ev->action == ACT_ZONE_UP ? 1 : -1);
 			return;
 		case ACT_SCAN:
-			ui_scan_toggle();
+			ui_scan_key();
 			return;
 		case ACT_SCAN_SKIP:
 			ui_scan_skip();
@@ -2507,12 +2521,12 @@ void ui_app_key(const input_event_t *ev)
 #if CONFIG_DUAL_WATCH
 		ui_dual_key();		// long SK2: dual watch on / off
 #else
-		ui_scan_toggle();	// long SK2: scan on / off
+		ui_scan_key();	// long SK2: scan on / off
 #endif
 		return;
 	}
 	if (ev->action == ACT_USER_2 && ev->gesture == GESTURE_PRESS) {
-		ui_scan_toggle();
+		ui_scan_key();
 		return;
 	}
 	if (ev->action == ACT_USER_3 && ev->gesture == GESTURE_LONG) {

@@ -2031,7 +2031,7 @@
  "editor.p25.hold": "呼叫后保持（秒）",
  "editor.p25.hold_help": "呼叫结束后电台在话音信道上停留等待回复的时间。0：立即回到控制信道。",
  "editor.p25.roam_dbm": "低于此值切换站点（dBm）",
- "editor.p25.roam_dbm_help": "信号低于此电平时，电台会测量系统的其他站点，并切换到强至少 6 dB 的站点。0：使用电台的漫游门限（未修改时为 -105 dBm）。",
+ "editor.p25.roam_dbm_help": "当前站点的信号低于此电平并开始断续时，电台会切换到系统中信号最强的站点，并优先尝试此写频数据中的站点。0：使用电台的漫游门限（未修改时为 -105 dBm）。",
  "editor.p25.site_no": "站点",
  "editor.p25.rfss": "RFSS",
  "editor.p25.site": "站点 ID",

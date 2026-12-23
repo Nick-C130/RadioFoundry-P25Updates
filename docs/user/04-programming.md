@@ -212,7 +212,7 @@ transmit.
 | Skip encrypted calls | Don't follow a grant for an encrypted call |
 | Hold after a call | Seconds on the voice channel after a call ends. 0: back to the control channel at once |
 | Use only the channel plan entered here (sites and roaming) | Ignore the plan the control channel sends |
-| Change site below (sites and roaming) | Kept in the codeplug; the radio doesn't change site on signal level yet |
+| Change site below (sites and roaming) | When the site starts dropping out below this signal level, the radio looks for a stronger one ([Roaming between sites](07-channels-zones-vfo.md#roaming-between-sites)). 0: the radio's roaming threshold |
 
 **Sites** and **Channel plan** (per identifier: base frequency, spacing, TX offset, bandwidth) are optional. Without a
 plan entry the radio uses the plan the control channel sends.

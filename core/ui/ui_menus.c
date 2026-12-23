@@ -6245,6 +6245,17 @@ static void roam_item(uint16_t i, ui_item_t *it)
 
 static void roam_select(uint16_t i, bool hold);
 
+bool ui_roam_trunked(void)
+{
+#if CONFIG_P25_TRUNK
+	const radio_view_t *v = ui_view();
+
+	return v->ch.mode == RADIO_MODE_P25 && v->ch.kind == CODEPLUG_KIND_P25_TRUNK && v->p25.trunk != RADIO_P25_TRUNK_OFF;
+#else
+	return false;
+#endif
+}
+
 // A side key set to Roam now or Site lock (keyassign.h). A P25 trunked channel roams between its system's sites
 // (p25-trunking.md 4.1); elsewhere it is DMR repeater roaming, as Tools > Roaming's rows 2 and 3
 void ui_roam_key(bool lock)
@@ -6252,7 +6263,7 @@ void ui_roam_key(bool lock)
 	const radio_view_t *v = ui_view();
 	(void)v;
 #if CONFIG_P25_TRUNK
-	if (v->ch.mode == RADIO_MODE_P25 && v->ch.kind == CODEPLUG_KIND_P25_TRUNK && v->p25.trunk != RADIO_P25_TRUNK_OFF) {
+	if (ui_roam_trunked()) {
 		if (lock) {
 			bool on = (v->p25.troam & RADIO_P25_ROAM_LOCKED) == 0;
 			ui_svc_roam(on ? RROAM_LOCK : RROAM_UNLOCK);

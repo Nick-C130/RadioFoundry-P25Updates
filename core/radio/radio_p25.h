@@ -195,7 +195,7 @@ void radio_p25_trunk_monitor(bool on);
 // hysteresis (the system's own threshold first), kept for the next trunked channel; the receiver's level at each poll;
 // RROAM_NOW (search and move to the strongest), RROAM_LOCK, RROAM_UNLOCK, RROAM_LOCK_TOGGLE. False: not a trunked
 // channel now, or nothing to do (roam now with one site, or while a call or request is in hand)
-void radio_p25_roam_cfg(int8_t dbm, uint8_t hyst_db);
+void radio_p25_roam_cfg(int8_t dbm);
 void radio_p25_level(int16_t dbm);
 bool radio_p25_trunk_roam(uint8_t cmd);
 bool radio_p25_trunked(void);

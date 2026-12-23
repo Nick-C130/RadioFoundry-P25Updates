@@ -279,6 +279,19 @@ static const flow_t flows[] = {
 	// PTT on a blocked system: the reason, and nothing to retry (no setting and no second press changes it)
 	{ "P25 trunked: PTT refused on a blocked system", "dlmode:p25", "p25t:2,0,8,1,11",
 	  "shows=RX-only_system:_no_TX shows=Pick_another_channel hides=Release_PTT", 0, false },
+	// The scan key is Roam now on a trunked channel; Tools > Scan still scans, and the key then stops that scan. A
+	// conventional P25 channel scans as any other
+	{ "P25 trunked: the scan key roams", "dlmode:p25 p25t:2,0,0,0,0,0,4", "scankey", "scanning=0 toast=Searching_sites", 1,
+	  false },
+	{ "P25 trunked: the scan key, one site", "dlmode:p25 p25t:2", "scankey", "scanning=0 toast=No_other_site", 1, false },
+	{ "P25 trunked: the scan key during a call", "dlmode:p25 p25t:3,201,0,0,0,0,4", "scankey",
+	  "scanning=0 toast=Not_during_a_call", 1, false },
+	{ "P25 trunked: the scan key during a search", "dlmode:p25 p25t:4,0,0,0,0,0,4", "scankey",
+	  "scanning=0 toast=Already_searching", 1, false },
+	{ "P25 trunked: Tools > Scan still scans", "dlmode:p25 p25t:2,0,0,0,0,0,4", "ok 6 1", "scanning=1", 3, false },
+	{ "P25 trunked: the scan key stops a scan", "dlmode:p25 p25t:2,0,0,0,0,0,4 ok 6 1", "scankey",
+	  "scanning=0 toast=Scan_stopped", 1, false },
+	{ "P25 conventional: the scan key scans", "dlmode:p25", "scankey", "scanning=1", 1, false },
 #endif
 #if CONFIG_CHANNEL_EDIT && CONFIG_DMR_AES
 	// The AES key row (dmr-voice.md 5.1): shown on a DMR channel once the codeplug holds AES keys; OK steps through

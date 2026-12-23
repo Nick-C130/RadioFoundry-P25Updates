@@ -402,15 +402,18 @@ turns it off. **Monitor by default** in Settings applies to DMR channels only.
 #### Roaming between sites
 
 With more than one control channel programmed (or learned from the system), the radio moves between the system's sites
-by itself. While it waits on the control channel it averages the signal. When the average stays below the roaming
-threshold for 5 seconds, it measures each other site in turn and moves to one at least 6 dB stronger, or comes back.
+by itself when the site it is on starts dropping out. That means the signal is below the roaming threshold and, for a
+few seconds, the radio fails to decode much of what the control channel sends. The radio then measures each other site
+in the codeplug and moves to the strongest, if it is stronger than the one it is on. It tries sites it learned from the
+system only when no site in the codeplug is stronger. If nothing is stronger, it comes back. It stays on a weak site for as long as it can decode it.
 Calls that start during a search are missed, so it searches at most once a minute after a search that stayed, and
 then less often. Pressing PTT ends a search at once. The threshold is the system's **Change site below** in the editor,
 or the radio's roaming threshold (-105 dBm) when that is 0.
 
 Two side key functions in [Settings > Keys](17-settings.md) do it by hand:
 
-- **Roam now** measures every site now and moves to the strongest, the one you're on included.
+- **Roam now** looks for a stronger site now, in the same order. A key set to **Scan**
+  does the same on a trunked channel. To scan the zone from there, use **OK**, **6** (Tools), **1** (Scan).
 - **Site lock** keeps the radio on the site it's on: home shows "Lock". Press again to roam again. Roam now still
   works while locked, and ends the lock.
 

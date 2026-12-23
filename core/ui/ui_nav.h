@@ -173,6 +173,8 @@ bool ui_has_action(uint8_t action);
 void ui_apply_setting(uint8_t id, int32_t v);
 // Scan on / off (quick 7, Tools 1, long SK2), with a toast that says what scans: the zone, or the band in the VFO
 void ui_scan_toggle(void);
+void ui_scan_key(void);		// a scan key: Roam now on a P25 trunked channel, else ui_scan_toggle
+bool ui_roam_trunked(void);	// on a P25 trunked channel, where Roam now searches its system's sites
 void ui_monitor_toggle(void);	// a side key set to Monitor toggle: what quick tile 5 does
 void ui_roam_key(bool lock);	// a side key set to Roam now (false) or Site lock (true)
 void ui_split_key(void);	// a side key set to Talkaround/Rev: repeat, talkaround, reverse in turn

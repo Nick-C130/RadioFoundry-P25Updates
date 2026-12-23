@@ -35,8 +35,14 @@
 
 // Roaming between the system's sites (docs/spec/p25-trunking.md 4.1), ms
 #define P25_ROAM_SETTLE_MS	150	// signal readings this soon after a retune are of the old channel: dropped
-#define P25_ROAM_WEAK_MS	5000	// the control channel's average below cfg.roam_dbm this long: a search
-#define P25_ROAM_SAMPLES	20	// ... with at least this many readings in the average
+#define P25_ROAM_SAMPLES	20	// a search needs at least this many readings in the control channel's average
+#define P25_ROAM_WIN_MS		500	// the control channel's blocks are judged over this long: a bad window has none that
+					// decoded, or one in P25_ROAM_BAD_1IN or more that didn't
+#define P25_ROAM_BAD_1IN	4
+#define P25_ROAM_DROP_UP	2	// a bad window adds this to the dropout score, a good one takes 1 off
+#define P25_ROAM_DROP		10	// the score at which the site is dropping out (2.5 s of bad windows)
+#define P25_ROAM_DROP_MAX	20	// its top, and its value once the control channel was lost: 5 s of good windows
+					// to come back below P25_ROAM_DROP
 #define P25_ROAM_ID_MS		1500	// a site searched: its system's identity within this, or the next
 #define P25_ROAM_MEAS_MS	400	// ... then its signal measured this long
 #define P25_ROAM_STAY_MS	30000	// on a site at least this long before an automatic search
@@ -109,9 +115,8 @@ typedef struct {
 	uint32_t fallback_ms;	// no control channel for this long: the fallback hook; 0 never
 	bool phase2;		// the caller receives two-slot (Phase 2) voice channels: their grants are followed
 				// (view.slot says which slot), else refused (P25_REFUSE_TDMA)
-	int8_t roam_dbm;	// the control channel's average below this: search the other sites (4.1); 0 no automatic
-				// search (p25_follow_roam_now still searches)
-	uint8_t roam_hyst_db;	// an automatic search moves to a site this much stronger than the one held
+	int8_t roam_dbm;	// the control channel dropping out with its average below this: search the other sites
+				// (4.1); 0 no automatic search (p25_follow_roam_now still searches)
 } p25_follow_cfg_t;
 
 // Tune: a control channel (id 0), a group call (id = talk group), a unit to unit call (id = the called unit), or the
@@ -202,6 +207,7 @@ typedef struct {
 	int16_t roam_dbm;	// the control channel held: its average signal, 0 not measured yet
 	bool roam_locked;	// p25_follow_lock: no automatic search
 	bool roam_weak;		// the average is below cfg.roam_dbm
+	bool roam_drop;		// the control channel held is dropping out: its blocks fail or stop coming
 	uint16_t searches, roams;	// searches made, and those that moved to another site
 } p25_follow_view_t;
 
@@ -238,16 +244,19 @@ typedef struct {
 typedef struct {
 	int32_t avg16;		// the control channel held: its average signal, dBm x 16
 	uint8_t n;		// readings in it (saturating)
-	bool weak;		// below cfg.roam_dbm since t_weak
+	uint8_t win_ok, win_bad;	// blocks in the window since t_win: decoded, failed (saturating)
+	uint8_t drop;		// the dropout score, 0..P25_ROAM_DROP_MAX
 	bool manual;		// the search in hand was asked (p25_follow_roam_now)
 	bool heard;		// the site searched: a block of the system's NAC heard
 	bool measuring;		// ... its identity matched: its signal is being measured since t_meas
-	uint8_t home, best;	// the control channel held before the search, the strongest site found (0xFF none)
+	uint8_t home, best;	// the control channel held before the search, the site picked so far (0xFF none)
+	uint8_t next;		// the search's next control channel
 	uint16_t home_nac, nac, nac_best;	// their NACs (the one searched now)
 	int16_t home_dbm, best_dbm;
 	int32_t sum;		// the site searched: its readings
 	uint16_t cnt;
-	uint32_t t_weak, t_meas, t_wait, wait;	// no automatic search before t_wait + wait
+	uint32_t held_hz;	// the control channel the average, the score and the waits are of
+	uint32_t t_win, t_meas, t_wait, wait;	// no automatic search before t_wait + wait
 	uint32_t backoff;
 } p25_follow_roam_t;
 
@@ -305,7 +314,8 @@ void p25_follow_view(const p25_follow_t *f, p25_follow_view_t *out);
 // ── Roaming between the system's sites (4.1) ──
 // The receiver's signal, dBm, at least every 100 ms: averaged on the control channel held, measured on a site searched
 void p25_follow_signal(p25_follow_t *f, int16_t dbm, uint32_t now);
-// Search the other sites now and move to the strongest of all, the one held included; a lock ends. False when it
+// Search the other sites now and move to the strongest that beats the one held, a programmed one before any learned
+// off air; a lock ends. False when it
 // can't now (not on a control channel, a request in hand, no other site)
 bool p25_follow_roam_now(p25_follow_t *f, uint32_t now);
 // Lock to the site held: no automatic search until unlocked (a search in hand goes on)

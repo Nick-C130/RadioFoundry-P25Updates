@@ -112,6 +112,9 @@ __attribute__((noinline)) void debuglink_view_p25_trunk(dl_text_t *t)
 		f->wrong_sys, f->hunts, f->cc_lost, f->voice_lost, f->wrong_call);
 	dl_text(t, "p25t.retunes=%u\np25t.untuned=%u\np25t.skips=%u\n", (unsigned)tv.retunes, (unsigned)tv.untuned,
 		(unsigned)tv.skips);
+	// Roaming (4.1)
+	dl_text(t, "p25t.roam_dbm=%d\np25t.roam_weak=%u\np25t.roam_drop=%u\np25t.searches=%u\np25t.roams=%u\n", f->roam_dbm,
+		f->roam_weak, f->roam_drop, f->searches, f->roams);
 	// The transmit side (p25-trunking.md 5)
 	dl_text(t, "p25t.tx=%u\np25t.reg=%u\np25t.req=%u\np25t.aff_tg=%u\np25t.talk_hz=%u\np25t.deny_svc=%u\np25t.deny_reason=%u\n",
 		(unsigned)tv.tx, f->reg, f->req, f->aff_tg, (unsigned)f->talk_hz, f->deny_svc, f->deny_reason);

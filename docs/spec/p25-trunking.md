@@ -158,7 +158,7 @@ one lock).
 
 | State | What it does | Leaves |
 |---|---|---|
-| HUNT | tunes the control channel candidates in turn: the programmed ones (`cfg.cc`, first the primary), then the ones learned off air (adjacent sites, secondary channels of this system), from the last one that answered | a candidate decodes and is the system: CONTROL |
+| HUNT | tunes the control channel candidates in turn: the last one that answered, the other programmed ones (`cfg.cc`, first the primary), then the ones learned off air (adjacent sites, secondary channels of this system) | a candidate decodes and is the system: CONTROL |
 | CONTROL | reads every block; learns identifiers and control channels; follows grants it wants | a grant followed: VOICE. Nothing decoded for 1 s, or the network status names another system: HUNT |
 | VOICE | the conventional call layer plays the call | a terminator, no voice for 1 s, the longest call, another call on the channel, an encrypted call skipped: CONTROL |
 
@@ -185,11 +185,30 @@ The radio core hands the follower the receiver's signal level at each poll (`p25
 
 | Trigger | When | Choice |
 |---|---|---|
-| Weak | the average has been below `cfg.roam_dbm` for `P25_ROAM_WEAK_MS` (5 s) with at least 20 readings, the site held for at least `P25_ROAM_STAY_MS` (30 s) and the back-off passed, not locked, the transmit side idle, another control channel known | a site at least `cfg.roam_hyst_db` stronger than the average held, else back |
-| Roam now (`p25_follow_roam_now`) | on the control channel, the transmit side idle, another control channel known; ends a lock | the strongest site, the one held included (a candidate must beat its average) |
+| Dropping out | the control channel is dropping out (below) with its average below `cfg.roam_dbm`, at least 20 readings in it, the site held for at least `P25_ROAM_STAY_MS` (30 s) and the back-off passed, not locked, the transmit side idle, another control channel known | the site picked (below), else back |
+| Roam now (`p25_follow_roam_now`) | on the control channel, the transmit side idle, another control channel known; ends a lock | the same |
 
-The search (state SEARCH) tunes every other control channel in the hunt order (programmed, then learned), each once,
-skipping any on the held one's frequency. On each: nothing of the system's NAC within the dwell (600 ms), or
+A weak site that still decodes is kept, because calls that start during a search are missed. The follower judges the
+control channel held in windows of `P25_ROAM_WIN_MS` (500 ms) and keeps a score from 0 to `P25_ROAM_DROP_MAX` (20):
+
+| Window or event | Score |
+|---|---|
+| Bad: no block decoded, or a quarter or more of its blocks failed their CRC (one taken by Accept invalid CRC counts as failed) | +2 |
+| Good | -1 |
+| Control channel lost (nothing decoded for 1 s, HUNT) | 20 |
+
+At `P25_ROAM_DROP` (10) and above the site is dropping out (`roam_drop`): 2.5 s of bad windows. A window starts again
+after a retune and while a request is in hand. A hunt that comes back to the control channel it lost keeps the score,
+the average and the waits. Any other control channel starts them again, but the hunt takes the first site that answers,
+not the best, so a search from there starts at once if its average is below `cfg.roam_dbm`. A control channel lost for good is left by the
+hunt, whatever its level and even when locked.
+
+The pick is the strongest site that beats the held one's average, by any amount, with the system's programmed control
+channels before the ones learned off air. A learned one is taken, however strong, only when no programmed one beats the
+held one.
+
+The search (state SEARCH) tunes every other programmed control channel, then the learned ones only if no programmed one
+was picked. Each is tuned once, skipping any on the held one's frequency and a learned one on a programmed one's. On each: nothing of the system's NAC within the dwell (600 ms), or
 signaling without the system's identity within `P25_ROAM_ID_MS` (1.5 s), or another system: the next. Its identity
 heard (or any identity configured): the mean of its readings over `P25_ROAM_MEAS_MS` (400 ms). Grants heard while
 searching are not followed. Then the follower tunes the chosen control channel and holds it as after a hunt: a new
@@ -299,7 +318,7 @@ caller refused, and waits on a busy inbound channel.
 | `fallback_ms` | none yet: 0, never (the fallback channel is read, not used) |
 | `groups[]` | the channel's RX group list: its talk groups (1 to 0xFFFF; units, all call and `talk_group` left out, no repeats; `p25_trunk_cfg_t.groups`) |
 | `ranges[]` | the same RX group list's inclusive talk group ranges (lo..hi), followed too; up to `CODEPLUG_LIST_RANGES` (8); packed in the list record after its contacts ([open-firmware-cps.md](open-firmware-cps.md) 7.3.6) |
-| `roam_dbm`, `roam_hyst_db` | `sys.roam_dbm` when below 0, else the radio's roaming threshold (`radio_settings_t.roam_rssi_dbm`, -105 dBm); the radio's hysteresis (`roam_hyst_db`, 6 dB) |
+| `roam_dbm` | `sys.roam_dbm` when below 0, else the radio's roaming threshold (`radio_settings_t.roam_rssi_dbm`, -105 dBm). The radio's hysteresis is for DMR roaming only |
 | `voice_lost_ms`, `call_max_ms`, `P25_FOLLOW_NO_UNIT` | none yet |
 
 

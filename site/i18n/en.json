@@ -2031,7 +2031,7 @@
  "editor.p25.hold": "Hold after a call (s)",
  "editor.p25.hold_help": "How long the radio stays on the voice channel after a call, for a reply. 0: back to the control channel at once.",
  "editor.p25.roam_dbm": "Change site below (dBm)",
- "editor.p25.roam_dbm_help": "Below this signal level the radio measures the system's other sites and moves to one at least 6 dB stronger. 0: the radio's roaming threshold (-105 dBm unless changed).",
+ "editor.p25.roam_dbm_help": "When the site the radio is on starts dropping out below this signal level, the radio moves to the system's strongest site, trying the sites in this codeplug before any others. 0: the radio's roaming threshold (-105 dBm unless changed).",
  "editor.p25.site_no": "Site",
  "editor.p25.rfss": "RFSS",
  "editor.p25.site": "Site ID",

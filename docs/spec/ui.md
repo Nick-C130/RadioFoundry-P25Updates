@@ -535,7 +535,7 @@ position in the list is its role. Each role has a press and a long press, and ea
 | Talk target (3) | TALK_TARGET | yes | yes |
 | Power level (4) | POWER: the next level | yes | yes |
 | Next zone (5), Prev zone (6) | ZONE_UP, ZONE_DOWN | yes | yes |
-| Scan (7) | SCAN: on / off | yes | yes |
+| Scan (7) | SCAN: on / off. On a P25 trunked channel with no scan or dual watch running it is Roam now (23); Tools > Scan still scans from there | yes | yes |
 | Emergency (8) | EMERGENCY, hold to activate (1.5 s) | no: P2 | yes |
 | (9) | retired (was Hear all / Digital monitor): reads as Default. The Monitor function toggles digital monitor on DMR (#19) | no | no |
 | (10) | retired (was Monitor on/off): reads as Default. The Monitor function does both jobs (#19) | no | no |
@@ -548,7 +548,7 @@ position in the list is its role. Each role has a press and a long press, and ea
 | TG name / number (19) | TALK_LABEL: Home's talk line puts the talkgroup's name first, or back to its number first; the same as Settings > Display > Talkgroup name first, and saved. Toast "Talkgroup name first" / "Talkgroup number first". Offered in builds with DMR | yes | yes |
 | Scan skip (20) | SCAN_SKIP: what the scan action's "Skip channel for now" does, without the menu: the nuisance delete of the channel that stopped the scan, until the scan stops. Toast "Skipped until the scan stops", "Nothing to skip yet" when the radio has no channel to skip, "Not scanning" (and nothing else) when no scan is running. Allowed on a home key like Scan: it is a plain press or long press function | yes | yes |
 | Monitor toggle (21) | MONITOR_TOGGLE: what quick tile 5 does, on one key: on an FM channel it latches the squelch open (status line MON) or closes it again; on a DMR channel it turns digital monitor on or off (toast "Digital monitor on" / "Digital monitor off"). It is not the Monitor key: that one still opens the squelch only while held, and the retired values 9 and 10 stay retired. Allowed on a home key like Scan: it is a plain press or long press function, and works in the VFO too | yes | yes |
-| Roam now (23) | ROAM_NOW: on a P25 trunked channel, search the system's other sites and move to the strongest, the one held included ([p25-trunking.md](p25-trunking.md) 4.1); toast "Searching sites", "Already searching", "No other site", "Not during a call". Elsewhere it is Tools > Roaming's Roam now (DMR repeater roaming). Allowed on a home key | yes | yes |
+| Roam now (23) | ROAM_NOW: on a P25 trunked channel, search the system's other sites and move to the strongest that beats the one held, programmed sites first ([p25-trunking.md](p25-trunking.md) 4.1); toast "Searching sites", "Already searching", "No other site", "Not during a call". Elsewhere it is Tools > Roaming's Roam now (DMR repeater roaming). Allowed on a home key | yes | yes |
 | Site lock (24) | SITE_LOCK: on a P25 trunked channel, lock to the site held (no automatic search; home chip "Lock") or roam again; toast "Site locked" / "Roaming again". Elsewhere Tools > Roaming's Lock to this site. Allowed on a home key | yes | yes |
 | Talkaround/Rev (22) | SPLIT: on a duplex channel, repeat, talkaround, reverse (FM only) and round again, for now ([radio-features.md](radio-features.md) 6.3). Toast DIR, RVS, RPT, the status strip's word (DIR or RVS). "Not used here" on a simplex channel and in the VFO; nothing while transmitting. Never saved: when it is the only temporary change Home's hint is the normal one and Hold OK says "Nothing to save". Allowed on a home key | yes | yes |
 

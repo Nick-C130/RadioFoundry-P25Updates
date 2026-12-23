@@ -192,9 +192,8 @@ static uint32_t rx_calls_base, tx_calls_base, filler_base;
 #if CONFIG_P25_TRUNK
 static bool trunk;			// the engine runs a trunked channel
 #if CONFIG_P25_TRUNK
-// Roaming's threshold and hysteresis from the radio's settings (a system's own threshold goes first)
+// Roaming's threshold from the radio's settings (a system's own threshold goes first)
 static int8_t roam_dbm = -105;
-static uint8_t roam_hyst = 6;
 // Digital monitor (the radio core's hear all latch): every talk group of the system is followed while it is on, as
 // DMR's monitor hears every talk group. trunk_all: the codeplug's own follow all, which stays when it ends
 static bool trunk_mon, trunk_all;
@@ -597,7 +596,6 @@ static void trunk_params(p25_trunk_t *t, const p25_trunk_cfg_t *l, bool tx, bool
 	}
 	c->ranges = t->ranges;
 	c->roam_dbm = l->sys.roam_dbm < 0 ? l->sys.roam_dbm : roam_dbm;	// 0 (or above): the radio's
-	c->roam_hyst_db = roam_hyst;
 	t->lock = false;
 	t->level_new = false;
 	t->roam_done = t->roam_seq;
@@ -1416,14 +1414,12 @@ static void voice_tx(bool on)
 #endif
 }
 
-void radio_p25_roam_cfg(int8_t dbm, uint8_t hyst_db)
+void radio_p25_roam_cfg(int8_t dbm)
 {
 #if CONFIG_P25_TRUNK
 	roam_dbm = dbm < 0 ? dbm : -105;
-	roam_hyst = hyst_db;
 #else
 	(void)dbm;
-	(void)hyst_db;
 #endif
 }
 

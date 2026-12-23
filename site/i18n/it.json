@@ -2031,7 +2031,7 @@
  "editor.p25.hold": "Attesa dopo una chiamata (s)",
  "editor.p25.hold_help": "Per quanto la radio resta sul canale voce dopo una chiamata, per una risposta. 0: torna subito al canale di controllo.",
  "editor.p25.roam_dbm": "Cambia sito sotto (dBm)",
- "editor.p25.roam_dbm_help": "Sotto questo livello di segnale la radio misura gli altri siti del sistema e passa a uno più forte di almeno 6 dB. 0: la soglia di roaming della radio (-105 dBm se non modificata).",
+ "editor.p25.roam_dbm_help": "Quando il sito in uso inizia a perdersi sotto questo livello di segnale, la radio passa al sito più forte del sistema, provando i siti di questo codeplug prima degli altri. 0: la soglia di roaming della radio (-105 dBm se non modificata).",
  "editor.p25.site_no": "Sito",
  "editor.p25.rfss": "RFSS",
  "editor.p25.site": "ID sito",

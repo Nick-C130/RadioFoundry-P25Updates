@@ -7114,7 +7114,7 @@ static void air_begin(radio_sm_t *sm)
 #endif
 #if CONFIG_P25
 	radio_p25_trunk_monitor(p25_trunk_chan(sm) && hear_all_on(sm));	// digital monitor stays with its channel
-	radio_p25_roam_cfg(sm->set.roam_rssi_dbm, sm->set.roam_hyst_db);	// a trunked system's roaming threshold
+	radio_p25_roam_cfg(sm->set.roam_rssi_dbm);	// a trunked system's roaming threshold
 	radio_p25_begin(&sm->view.ch, air_number(sm), p25_own_id(sm));
 	radio_p25_poll(&sm->view.p25);
 #endif
