@@ -87,6 +87,14 @@ int hrc7000_volume_db(unsigned step, unsigned def_step, unsigned steps, int top_
 	return db < HRC7000_VOL_MIN_DB ? HRC7000_VOL_MIN_DB : db > HRC7000_DAC_MAX_DB ? HRC7000_DAC_MAX_DB : db;
 }
 
+int hrc7000_volume_line_db(unsigned step, unsigned steps, int low_db, int top_db)
+{
+	if (step == 0) {
+		return HRC7000_VOL_MIN_DB;
+	}
+	return low_db + (top_db - low_db) * (int)((step > steps ? steps : step) - 1u) / (int)(steps - 1u);
+}
+
 uint16_t hrc7000_sample_gain_q15(int db)
 {
 	// 10^(-n/20) for n = 0..5 dB, Q15; each further 6 dB halves it

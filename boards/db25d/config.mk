@@ -55,6 +55,14 @@ DB25D_TX_CENTER ?=
 ifneq ($(DB25D_TX_CENTER),)
 MCU_DEFS += -DDB25D_TX_CENTER_OVERRIDE=$(DB25D_TX_CENTER)
 endif
+# Digital audio against FM (radio_db25d.c, hardware-db25d.md 3.3): make BOARD=db25d DB25D_PCM_VOL_LOW_DB=n sets the line
+# out gain at volume step 1, DB25D_VOICE_BOOST_DB=n the gain on decoded voice, in dB. Unset: the defaults there
+ifneq ($(DB25D_PCM_VOL_LOW_DB),)
+MCU_DEFS += -DDB25D_PCM_VOL_LOW_DB="($(DB25D_PCM_VOL_LOW_DB))"
+endif
+ifneq ($(DB25D_VOICE_BOOST_DB),)
+MCU_DEFS += -DDB25D_VOICE_BOOST_DB=$(DB25D_VOICE_BOOST_DB)
+endif
 # APRS AFSK's tone level (radio_db25d.c, hardware-db25d.md 4.9): make BOARD=db25d DB25D_AFSK_AMP=n sets the PCM amplitude
 # per level step for a bench sweep. Unset: the bench-set default
 ifneq ($(DB25D_AFSK_AMP),)

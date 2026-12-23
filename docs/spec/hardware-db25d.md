@@ -135,11 +135,13 @@ DAC gain nibble ends at 3. Neither ADC 0 nor ADC 7 is a volume knob, and the VOL
 volume (unverified). RadioFoundry gives the radio a volume of its own: 16 steps (`RADIO_VOLUME_MAX`) on the AF DAC gain nibble (bits 3:0, the public BK4819 meaning), with the other fields of 0x48 left at 0xB3B3's upper bits. Step 0 is mute (register 0x47 to its mute word, and the chip's output off); steps 1..16 give nibble 0..15, the table being `nibble = (step - 1) * DB25D_VOL_GAIN_TOP / 15` in `radio_db25d.c` (`DB25D_VOL_GAIN_TOP` is 15; lower it if the top steps distort). Nibble 3 is step 4; the default step 8 gives nibble 7. The dB per nibble step, and whether the top steps distort the speaker, are not measured (unverified). The debug link can set a step (`radio-features.md` 4.2). In DMR the chip's
 output is the modem's input (4.5): it gets the digital gain word 0xB174 (nibble 4) and the volume step comes back when the radio
 returns to FM. DMR voice and beeps leave the modem's codec line out instead (4.5), so the same step also sets the HR_C7000 line out
-gain (GCR_DACL, `hrc7000_volume_db`): 0 dB at the default step 8, 3 dB less a step below it (step 1 is -21 dB) and up to
-`DB25D_PCM_VOL_TOP_DB` (12 dB) at step 16; step 0 keeps the amplifier off. The radio sets `volume_pcm`, so beeps play at
+gain (GCR_DACL, `hrc7000_volume_line_db`): a straight line in dB from `DB25D_PCM_VOL_LOW_DB` (-9 dB) at step 1 to
+`DB25D_PCM_VOL_TOP_DB` (12 dB) at step 16. It was -21 dB at step 1 and 0 dB at step 8; by an owner's report DMR was then
+quieter than FM at the same step, and P25 quieter still. Decoded voice also gets `DB25D_VOICE_BOOST_DB` (6 dB,
+`hal_radio_t.spk_voice_db`) through the peak limiter. Both are estimates, not yet checked on the radio. Step 0 keeps the amplifier off. The radio sets `volume_pcm`, so beeps play at
 `beep_level` and the volume scales them on the way out. The board also gives the radio core the line out gain as its curve
 (`volume_db10`), so above step 7 each beep is played softer by the gain added over step 7's (`radio-features.md` 4):
-at step 16 the beep is 15 dB below `beep_level`. The speaker volume itself never changes for a beep. The curve is the
+at step 16 the beep is 13 dB below `beep_level`. The speaker volume itself never changes for a beep. The curve is the
 register's nominal dB, not measured at the speaker (unverified): if the line out gains less than that, beeps at the top
 steps sound softer than at step 7, never louder.
 

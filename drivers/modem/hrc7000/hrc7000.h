@@ -250,6 +250,9 @@ uint8_t hrc7000_dac_code(int db);
 // DAC takes HRC7000_DAC_MIN_DB (hrc7000_dac_code clamps) and the samples the rest (hrc7000_sample_gain_q15)
 #define HRC7000_VOL_MIN_DB	(-60)
 int hrc7000_volume_db(unsigned step, unsigned def_step, unsigned steps, int top_db);
+// The same as a straight line in dB, low_db at step 1 to top_db at the last: for a board whose FM is loud at the low
+// steps, where 3 dB a step leaves the line out far under it
+int hrc7000_volume_line_db(unsigned step, unsigned steps, int low_db, int top_db);
 // The part of a level in dB below the DAC's floor as a gain on the samples, Q15 (32768 = 1, at or above the floor)
 uint16_t hrc7000_sample_gain_q15(int db);
 

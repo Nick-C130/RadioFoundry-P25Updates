@@ -73,10 +73,18 @@
 #endif
 #define DB25D_VOL_GAIN_DEFAULT	3u
 // The same steps on the PCM path (DMR voice, beeps), which leaves the modem's codec line out and never passes the
-// main chip's AF gain (4.5): the line out gain, 0 dB at the default step as before the volume reached it, 3 dB a step
-// below and up to this many dB at the top step (hrc7000_volume_db). Not measured at the speaker (INF)
+// main chip's AF gain (4.5): the line out gain, a straight line in dB from the lowest step to the top one
+// (hrc7000_volume_line_db). At 3 dB a step under the default one, an owner needed step 15 for quiet P25 calls and a
+// step between for DMR where FM was comfortable at 3. Set from that report, not measured at the speaker (INF)
+#ifndef DB25D_PCM_VOL_LOW_DB
+#define DB25D_PCM_VOL_LOW_DB	(-9)
+#endif
 #ifndef DB25D_PCM_VOL_TOP_DB
 #define DB25D_PCM_VOL_TOP_DB	12
+#endif
+// Decoded digital voice on top of that, through the peak limiter (hal_radio_t.spk_voice_db)
+#ifndef DB25D_VOICE_BOOST_DB
+#define DB25D_VOICE_BOOST_DB	6
 #endif
 #define TX_RX_OFF_US		50u		// 3.2: RX paths off, then this long before the transmitter is tuned
 #define TX_SETTLE_MS		3u		// ours: the chip's VCO calibration, before the PA is selected. The stock has none beyond the page's delay
@@ -961,7 +969,7 @@ static unsigned volume_step(uint8_t percent)
 // The line out gain the step gives the PCM path (vol_dac)
 static int8_t volume_db(uint8_t percent)
 {
-	return (int8_t)hrc7000_volume_db(volume_step(percent), RADIO_VOLUME_DEFAULT, RADIO_VOLUME_MAX, DB25D_PCM_VOL_TOP_DB);
+	return (int8_t)hrc7000_volume_line_db(volume_step(percent), RADIO_VOLUME_MAX, DB25D_PCM_VOL_LOW_DB, DB25D_PCM_VOL_TOP_DB);
 }
 
 // The same gain for the core's beep level (hal_radio_t.volume_db10): the register's own dB (hrc7000.h), not measured at
@@ -1018,6 +1026,7 @@ const hal_radio_t db25d_radio = {
 	.volume = volume,
 	.volume_pcm = true,	// the modem's line out gain scales DMR voice and beeps (vol_dac)
 	.volume_db10 = volume_db10,
+	.spk_voice_db = DB25D_VOICE_BOOST_DB,
 	.tx_tone = tx_tone,
 	.tx_tail = tx_tail,
 	.tx_tone_key = tx_tone_key,

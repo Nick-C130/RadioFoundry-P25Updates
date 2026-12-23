@@ -1127,6 +1127,10 @@ static void test_dac_gain(void)
 	CHECK(hrc7000_volume_db(8, 8, 16, 12) == 0 && hrc7000_volume_db(7, 8, 16, 12) == -3);
 	CHECK(hrc7000_volume_db(1, 8, 16, 12) == -21 && hrc7000_volume_db(0, 8, 16, 12) == HRC7000_VOL_MIN_DB);
 	CHECK(hrc7000_volume_db(12, 8, 16, 12) == 6 && hrc7000_volume_db(16, 8, 16, 12) == 12);
+	CHECK(hrc7000_volume_line_db(0, 16, -9, 12) == HRC7000_VOL_MIN_DB && hrc7000_volume_line_db(1, 16, -9, 12) == -9);
+	CHECK(hrc7000_volume_line_db(16, 16, -9, 12) == 12 && hrc7000_volume_line_db(40, 16, -9, 12) == 12);
+	for (unsigned s = 1; s <= 16; s++)
+		CHECK(hrc7000_volume_line_db(s, 16, -9, 12) > hrc7000_volume_line_db(s - 1u, 16, -9, 12));	// every step is louder
 	CHECK(hrc7000_volume_db(40, 8, 16, 12) == 12 && hrc7000_volume_db(1, 16, 16, 0) == -45);
 	// Below the DAC's floor the samples take the rest: 1 at or above it, half 6 dB below, a quarter 12 dB below
 	CHECK(hrc7000_sample_gain_q15(0) == 32768u && hrc7000_sample_gain_q15(HRC7000_DAC_MIN_DB) == 32768u);
