@@ -815,6 +815,40 @@ static void testMicGate(void)
 	ambeVoiceSetMicGate(NULL);
 }
 
+#if CONFIG_P25_PHASE2
+// Quiet calls brought up to an ordinary level (ambeVoiceSetSpkLevel): the fake vocoder's peak of 1000 is 12 dB down or
+// more, so it is lifted; off again, it plays as decoded
+static void testSpkLevel(void)
+{
+	const dmr_voice_sink_t *s = ambeVoiceSink();
+	uint8_t bits[49], frame[9];
+
+	for (int on = 1; on >= 0; on--) {
+		int peak = 0;
+		ambeVoiceSetSpkLevel(on != 0);
+		block();	// the stream runs before the call
+		s->begin(NULL, s->ctx);
+		for (int n = 0; n < 3; n++) {
+			makeFrame(n, bits, frame);
+			s->frame(frame, s->ctx);
+		}
+		for (int n = 0; n < 8; n++) {
+			makeFrame(n, bits, frame);
+			s->frame(frame, s->ctx);
+			block();
+			peak = spk[159] > peak ? spk[159] : peak;
+		}
+		s->end(s->ctx);
+		for (int n = 0; n < 12; n++)
+			block();
+		if (on)
+			CHECK(peak >= 3900 && peak <= MICLIMIT_CEILING, "a quiet call is lifted");
+		else
+			CHECK(peak == 1000, "off: as decoded");
+	}
+}
+#endif
+
 int main(void)
 {
 	ambeVoiceInit(&audio, &vocoder);
@@ -829,6 +863,9 @@ int main(void)
 	testRepeats();
 	testMicGain();
 	testMicGate();
+#if CONFIG_P25_PHASE2
+	testSpkLevel();
+#endif
 #if CONFIG_VOICE_CAPTURE
 	testCapture();
 #endif

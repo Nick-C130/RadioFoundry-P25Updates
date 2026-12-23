@@ -74,6 +74,7 @@ typedef struct {
 	uint32_t rx_bit_errors;	// bits corrected by the FEC in good frames
 	uint32_t rx_queue_max;	// most frames queued at once (of IMBE_VOICE_QUEUE)
 	uint32_t rx_peak;	// largest decoded sample (absolute) in the latest call that played
+	uint32_t rx_gain_q8;	// the gain on the latest block played, Q8 (imbeVoiceSetSpkGainQ8, imbeVoiceSetSpkLevel); 0: none yet
 	uint32_t tx_frames;	// frames handed to the engine for transmission
 	uint32_t tx_encoded;	// mic blocks encoded
 	uint32_t tx_dropped;	// encoded frames dropped, queue full (the engine took none in time)
@@ -106,6 +107,9 @@ void imbeVoiceSetMicGainQ8(uint16_t q8);
 // Decoded voice's gain on the speaker, Q8 (radio/voice_gain.h: the board's hal_radio_t.spk_voice_db), through a peak
 // limiter before beeps are mixed in. MICLIMIT_UNITY (the default): as decoded. Any task; from the next block
 void imbeVoiceSetSpkGainQ8(uint16_t q8);
+// Quiet calls brought up to an ordinary level (core/dsp/voice_level.h), on top of that gain. Off until set, after
+// imbeVoiceBegin; imbeVoiceEnd switches it off. Any task; from the next block
+void imbeVoiceSetSpkLevel(bool on);
 // Stop (radio task, after the engine): the stream stops and mem is free again
 void imbeVoiceEnd(void);
 // Whether the voice stream runs (its callback owns hal_audio_t). Radio task only

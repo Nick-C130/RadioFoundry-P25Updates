@@ -6,6 +6,7 @@
 #include "config.h"
 #include "radio/sigtone.h"
 #include "dsp/miclimit.h"
+#include "dsp/voice_level.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -70,6 +71,10 @@ static uint16_t mic_gain_q8 = MICLIMIT_UNITY;	// ambeVoiceSetMicGainQ8: the mic 
 static miclimit_t cb_limit;		// its limiter (audio callback)
 static miclimit_t cb_spk_limit;		// decoded voice's gain on the speaker (spk_gain_q8; audio callback)
 static volatile uint16_t spk_gain_q8 = MICLIMIT_UNITY;	// ambeVoiceSetSpkGainQ8
+#if CONFIG_P25_PHASE2	// its one user
+static volatile bool spk_level;		// ambeVoiceSetSpkLevel
+static voice_level_t cb_level;		// the voice's level (audio callback)
+#endif
 static bool test_signal;		// ambeVoiceSetTestSignal
 
 #if CONFIG_SIG_TONES
@@ -651,7 +656,13 @@ void ambeVoiceAudioBlock(const int16_t *mic, int16_t *spk, void *ctx)
 	tx_block(mic);
 	rx_block(spk);
 	// the voice's gain before the beeps are mixed in
-	miclimit_play_block(&cb_spk_limit, LOAD(spk_gain_q8), cb_rx_playing, spk, AUDIO_BLOCK_SAMPLES);
+	uint16_t gain = LOAD(spk_gain_q8);
+#if CONFIG_P25_PHASE2
+	if (LOAD(spk_level)) {
+		gain = voice_level_play_q8(&cb_level, gain, cb_rx_playing, spk, AUDIO_BLOCK_SAMPLES);
+	}
+#endif
+	miclimit_play_block(&cb_spk_limit, gain, cb_rx_playing, spk, AUDIO_BLOCK_SAMPLES);
 	ambe_voice_mixer_t mix = LOAD(mixer);
 	if (mix != NULL && mix(spk)) {
 		cb_mixing = true;
@@ -754,6 +765,13 @@ void ambeVoiceSetSpkGainQ8(uint16_t q8)
 {
 	STORE(spk_gain_q8, q8);
 }
+
+#if CONFIG_P25_PHASE2
+void ambeVoiceSetSpkLevel(bool on)
+{
+	STORE(spk_level, on);
+}
+#endif
 
 ambe_voice_mic_gate_t ambeVoiceMicGate(void)
 {
