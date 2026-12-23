@@ -1556,6 +1556,8 @@ static const flow_t flows_k[] = {
 		{ "11 dual watch: P1 moves the selected", "quick 7 ctx 3 5 ok", "user1", "dual=1 azone=2", 1, false },
 		{ "11 dual watch: Up/Down on zone, the knob still steps", "ok 7 8 down down ok long:back quick 7 ctx 3 5 ok", "enc+",
 	  "dual=1 azone=0 apos=4", 1, false },
+	{ "11 dual watch: Knob on Home on Volume", "softvol ok 7 8 down down down ok long:back quick 7 ctx 3 5 ok wait:3000", "enc+",
+	  "dual=1 apos=3 vol=9 volbar=9", 1, false },
 #if CONFIG_UI_COLOR
 	{ "S theme light (color screens)", "", "ok 7 2 down down ok", "set7=1", 6, false },
 	{ "S highlight color red (the first after Default)", "", "ok 7 2 down down down ok", "set61=1", 7, false },
@@ -1705,6 +1707,18 @@ static const flow_t flows_k[] = {
 	{ "V volume from a menu, back returns to it", "softvol ok", "volkey back", "screen=hub", 2, false },
 	{ "V a knob radio: no editor", "", "volkey", "screen=home toast=Volume:_use", 1, false },
 	{ "V volume is in Settings > Sound", "softvol ok 7", "ok", "shows=Volume", 1, false },
+	// Settings > Keys > Knob on Home (UI_FEAT_HOME_KNOB): Volume, on a radio without a volume knob
+#define KNOB_VOL	"softvol ok 7 8 down down down ok long:back "
+	{ "V knob on Home: the row, by default Channel", "softvol ok 7 8", "down down down", "focus=Knob_on_Home", 3, false },
+	{ "V knob on Home: no row with a volume knob", "ok 7 8", "", "hides=Knob_on_Home", 0, false },
+	{ "V knob on Home: Channel steps the channel", "softvol", "enc+", "pos=4 vol=8 volbar=-1", 1, false },
+	{ "V knob on Home: Volume up, with the bar", KNOB_VOL, "enc+ enc+ enc-", "pos=3 vol=9 volbar=9 shows=Vol screen=home", 3, false },
+	{ "V knob on Home: the bar goes after a pause", KNOB_VOL "enc+", "wait:3500", "vol=9 volbar=-1", 0, false },
+	{ "V knob on Home: stops at mute", KNOB_VOL "volkey down down down down down down down ok", "enc- enc- enc-",
+	  "vol=0 volbar=0", 3, false },
+	{ "V knob on Home: Up still steps the channel", KNOB_VOL, "up", "pos=4 vol=8", 1, false },
+	{ "V knob on Home: Volume, lists still scroll", KNOB_VOL "ok", "enc+ enc+", "focus=Recent vol=8", 2, false },
+	{ "V knob on Home: Channel again", KNOB_VOL "ok 7 8 down down down ok long:back", "enc+", "pos=4 vol=8", 1, false },
 	// A volume knob the MCU reads ("knob:<percent>"): Settings > Key lock > Knob when locked, on by default
 	{ "V knob: the option is in Settings > Key lock", "knob:50 ok 7 9", "down down", "focus=Knob_when_locked", 2, false },
 	{ "V knob: no option without a knob", "ok 7 9", "down down", "focus=Auto_lock", 2, false },

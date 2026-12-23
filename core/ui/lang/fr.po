@@ -3862,6 +3862,11 @@ msgctxt "SET_VALUE_UPDOWN_CHANNEL"
 msgid "Channel"
 msgstr "Canal"
 
+#: core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "TITLE_VOLUME"
+msgid "Volume"
+msgstr "Volume"
+
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_MSGFMT_AUTOMATIC"
 msgid "Automatic"
@@ -3911,11 +3916,6 @@ msgstr "Émission"
 msgctxt "SIG_VALUE_SPEAKER_AIR"
 msgid "Speaker + air"
 msgstr "HP + émission"
-
-#: core/ui/ui_menus.c core/ui/ui_screens.c
-msgctxt "TITLE_VOLUME"
-msgid "Volume"
-msgstr "Volume"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_KEY_TONES"
@@ -4291,6 +4291,11 @@ msgstr "Répétition touche"
 msgctxt "SET_LABEL_UP_DOWN_ON_HOME"
 msgid "Up/Down on Home"
 msgstr "Haut/Bas en Accueil"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_KNOB_ON_HOME"
+msgid "Knob on Home"
+msgstr "Bouton en Accueil"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_ROW_DMR_ID_AND_NAME"

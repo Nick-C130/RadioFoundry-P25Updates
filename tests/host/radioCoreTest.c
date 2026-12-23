@@ -6122,6 +6122,13 @@ static void test_ui_settings(void)
 		settings_t stored;
 		settings_read(&stored);
 		CHECK(stored.sound_flags == (SETTINGS_KNOB_LOCK | SETTINGS_SOUND_HANDSET_SPK));
+		// Knob on Home shares it too
+		CHECK(ui_svc_setting_get(UI_SET_HOME_KNOB) == 0);
+		CHECK(ui_svc_setting_set(UI_SET_HOME_KNOB, 1) && ui_svc_setting_get(UI_SET_HOME_KNOB) == 1);
+		settings_read(&stored);
+		CHECK(stored.sound_flags == (SETTINGS_KNOB_LOCK | SETTINGS_SOUND_HANDSET_SPK | SETTINGS_HOME_KNOB_VOLUME));
+		CHECK(ui_svc_setting_set(UI_SET_HOME_KNOB, 0) && ui_svc_setting_get(UI_SET_HOME_KNOB) == 0 &&
+		      ui_svc_setting_get(UI_SET_KNOB_WHEN_LOCKED) == 0 && ui_svc_setting_get(UI_SET_HANDSET_SPK) == 1);
 		raw = settings_begin();
 		raw->vfo_step_hz = 25000;
 		raw->sound_flags = 0;

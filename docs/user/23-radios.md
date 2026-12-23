@@ -617,7 +617,7 @@ and no arrow keys of its own: the hand microphone supplies them.
 | TONE/T.SEL | **A/B** |
 | VOL/SQL | **Volume** |
 | **PTT** on the microphone | **PTT** |
-| Front knob | Channel knob, and **Up** / **Down** in lists |
+| Front knob | Channel knob, and **Up** / **Down** in lists. **Settings > Keys > Knob on Home** makes it the volume on Home |
 | Power key | Press to switch on. Hold 2 s to switch off. Hold P1 while you press it to start the bootloader (the red LED lights and the screen stays blank) |
 
 #### The microphone's keys
@@ -658,7 +658,8 @@ A 1.77" color screen, 160 x 128.
 
 There is no volume knob. Press **VOL/SQL**, turn the front knob (or press Up and Down) to set the volume from 0 (mute)
 to 16, and press OK or Back, or wait 3 seconds, to close it. The screen shows the step as a large number over a bar of
-16 segments. The level is also in Settings > Sound > Volume. RadioFoundry sets it at the receiver chip's audio output and
+16 segments. To set the volume with the front knob straight from Home, set **Settings > Keys > Knob on Home** to
+**Volume**. The microphone's **\*** and **#** then change the channel. The level is also in Settings > Sound > Volume. RadioFoundry sets it at the receiver chip's audio output and
 keeps it. A value saved by an earlier build that had 10 steps is carried over (step 5 becomes 8, step 10 becomes 16).
 The steps are not calibrated yet: how loud each one is has not been measured, so expect to tune it.
 

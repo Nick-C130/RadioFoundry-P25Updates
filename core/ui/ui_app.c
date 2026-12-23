@@ -1233,8 +1233,27 @@ bool ui_talk_step(int dir)
 }
 #endif
 
+// The volume of a radio without a volume knob (UI_FEAT_VOLUME), by steps up or down to its ends
+static void volume_change(int by)
+{
+	int v = ui_st.volume + by;
+	v = v < 0 ? 0 : v > RADIO_VOLUME_MAX ? RADIO_VOLUME_MAX : v;
+	if (v != ui_st.volume) {
+		ui_st.volume = (uint8_t)v;
+		ui_svc_setting_set(UI_SET_VOLUME, v);
+	}
+}
+
 bool ui_home_key(const input_event_t *ev)
 {
+	// Settings > Keys > Knob on Home: Volume. The bar shows at the ends too, where the level doesn't change
+	if (ev->action == ACT_ENC_STEP && ui_st.home_knob_volume && (ui_svc_features() & UI_FEAT_HOME_KNOB)) {
+		volume_change(nav_dir(ev) * steps(ev));
+		ui_st.volbar = (int8_t)ui_st.volume;
+		volbar_until = now + VOLUME_MS;
+		dirty = true;
+		return true;
+	}
 #if CONFIG_DUAL_WATCH
 	if (ui_dual_home_key(ev))
 		return true;
@@ -1245,7 +1264,8 @@ bool ui_home_key(const input_event_t *ev)
 		if (ui_st.entry)
 			entry_cancel();
 		// Settings > Keys > Up/Down on Home: the channel (default), the zone, or the talk target (DMR channels). The
-		// arrow keys only: the channel knob always steps the channel, so the two can do different jobs (#25)
+		// arrow keys only: the channel knob steps the channel (or sets the volume, above), so the two can do different
+		// jobs (#25)
 		bool arrows = ev->action != ACT_ENC_STEP;
 		if (arrows && !view->vfo && ui_st.updown == 1) {
 			zone_step(nav_dir(ev));
@@ -1876,12 +1896,7 @@ bool ui_volume_key(const input_event_t *ev)
 			dir = -1;
 	}
 	if (dir != 0) {
-		int v = ui_st.volume + dir;
-		v = v < 0 ? 0 : v > RADIO_VOLUME_MAX ? RADIO_VOLUME_MAX : v;
-		if (v != ui_st.volume) {
-			ui_st.volume = (uint8_t)v;
-			ui_svc_setting_set(UI_SET_VOLUME, v);
-		}
+		volume_change(dir);
 		return true;
 	}
 	if (ev->gesture == GESTURE_PRESS && (ev->action == ACT_SELECT || ev->action == ACT_BACK)) {
@@ -2139,7 +2154,7 @@ void ui_app_init(void)
 					  UI_SET_ALIAS_SHOW, UI_SET_PTT_LOCKED, UI_SET_HEAR_ALL_DEFAULT, UI_SET_MESSAGE_TONE,
 					  UI_SET_UPDOWN_HOME, UI_SET_LABEL_FIRST, UI_SET_LOW_BATTERY, UI_SET_AUTO_OFF_MIN, UI_SET_THEME, UI_SET_ACCENT,
 					  UI_SET_STRIP, UI_SET_VIBRATE, UI_SET_VOLUME, UI_SET_LANGUAGE,
-					  UI_SET_KNOB_WHEN_LOCKED,
+					  UI_SET_KNOB_WHEN_LOCKED, UI_SET_HOME_KNOB,
 #if CONFIG_DUAL_WATCH
 					  UI_SET_DUAL_TALK_BACK,
 #endif
@@ -2224,6 +2239,7 @@ void ui_apply_setting(uint8_t id, int32_t v)
 		ui_svc_volume_hold(ui_st.locked && ui_st.knob_lock);
 		break;
 	case UI_SET_UPDOWN_HOME: ui_st.updown = (uint8_t)(v >= 0 && v <= 2 ? v : 0); break;
+	case UI_SET_HOME_KNOB: ui_st.home_knob_volume = v == 1; break;
 	case UI_SET_LABEL_FIRST: ui_st.label_first = v != 0; break;
 	case UI_SET_LOW_BATTERY: ui_st.low_batt_pct = (uint8_t)(v >= 0 && v <= 50 ? v : 15); batt_warned = false; break;
 	case UI_SET_AUTO_OFF_MIN: ui_st.auto_off_min = clamp_u16(v); off_warned = false; break;
@@ -2697,8 +2713,9 @@ __attribute__((noinline)) static void knob_tick(const radio_view_t *v)
 		dirty = true;
 	}
 	// The debug link took over (or the knob is gone): side A's old level is wrong. A two-knob radio keeps a bar side B
-	// moved, with the debug link's level for A, as a turn of B then shows it
-	if (lvl < 0 && ui_st.volbar >= 0) {
+	// moved, with the debug link's level for A, as a turn of B then shows it. A radio without a volume knob has the bar
+	// from the channel knob (ui_home_key), which no level of a volume knob ends
+	if (lvl < 0 && ui_st.volbar >= 0 && !(ui_svc_features() & UI_FEAT_VOLUME)) {
 		int8_t a = !RFOUNDRY_VOLUME_B || ui_st.volbar_b < 0 || ui_st.volbar_side == 0 ? -1 :
 			   (int8_t)(v->volume >= 0 ? radio_volume_step_of((uint8_t)v->volume) : 0);
 		if (a != ui_st.volbar) {

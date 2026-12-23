@@ -59,6 +59,7 @@ extern radio_view_t ui_svc_view;
 #define UI_FEAT_NXDN		(1u << 23)	// NXDN on this board (CONFIG_NXDN, radio_nxdn_fits): the same
 #define UI_FEAT_SPEAKER_SELECT	(1u << 24)	// a speaker besides the radio's own (speaker_out_available): its Sound row
 #define UI_FEAT_YSF		(1u << 25)	// YSF on this board (CONFIG_YSF, radio_ysf_fits): the same
+#define UI_FEAT_HOME_KNOB	(1u << 26)	// UI_FEAT_VOLUME and an encoder: Settings > Keys > Knob on Home
 uint32_t ui_svc_features(void);
 // The parts of it each package reports (ui_svc_features ORs them): dmr-voice / radio core, dmr-data, storage-cps,
 // radio-features
@@ -508,6 +509,9 @@ typedef enum {
 	// Our position sent in YSF DN calls 0 / 1 (Settings > Location and quick settings, CONFIG_YSF; the position
 	// service's, as UI_SET_POS_DMR_CALLS)
 	UI_SET_POS_YSF_CALLS,
+	// Knob on Home: 0 the channel knob steps the channel (the default), 1 it sets the volume (UI_FEAT_HOME_KNOB;
+	// settings_t.sound_flags bit SETTINGS_HOME_KNOB_VOLUME)
+	UI_SET_HOME_KNOB,
 	UI_SET_COUNT
 } ui_setting_t;
 
