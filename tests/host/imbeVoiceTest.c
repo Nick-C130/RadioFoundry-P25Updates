@@ -11,6 +11,7 @@
 
 #include "imbe/imbeVoice.h"
 #include "dsp/miclimit.h"
+#include "dsp/voice_level.h"
 
 #define LDU		9	// frames a group (P25's), the prime
 #define TX_DEPTH	8
@@ -352,6 +353,7 @@ static void testTransmit(void)
 // gain reached the encoder, not just the samples
 #define LOOP_BLOCKS	36
 #define LOOP_SETTLE	8	// decoded frames skipped: the encoder's and the decoder's predictions start from none
+static bool loop_level;		// loopback_rms: with imbeVoiceSetSpkLevel
 static int loop_spk_peak;	// loopback_rms: the largest speaker sample played
 static double loopback_rms(uint16_t q8, int amp, imbe_voice_stats_t *tx)
 {
@@ -362,6 +364,7 @@ static double loopback_rms(uint16_t q8, int amp, imbe_voice_stats_t *tx)
 	imbe_voice_stats_t s;
 
 	begin();
+	imbeVoiceSetSpkLevel(loop_level);
 	imbeVoiceSetMicGainQ8(q8);
 	imbeVoiceTx(true);
 	mic_n = 0;
@@ -453,6 +456,68 @@ static void testSpkVoiceGain(void)
 	imbeVoiceSetSpkGainQ8(MICLIMIT_UNITY);
 }
 
+// Quiet calls brought up to an ordinary level (imbeVoiceSetSpkLevel): a call 24 dB down plays within a few dB of one at
+// an ordinary level, that one plays as decoded, and a loud call right after a quiet one is neither lifted nor clipped
+static void testSpkLevel(void)
+{
+	imbe_voice_stats_t s;
+	double normal = loopback_rms(MICLIMIT_UNITY, 4000, &s), quiet = loopback_rms(MICLIMIT_UNITY, 250, &s);
+	CHECK(20 * log10(normal / quiet) > 20, "the quiet call is not quiet: rms %.1f against %.1f", quiet, normal);
+
+	loop_level = true;
+	double first = loopback_rms(MICLIMIT_UNITY, 250, &s);	// under a second: still rising
+	CHECK(20 * log10(first / quiet) > 9, "the first quiet call is lifted %.1f dB", 20 * log10(first / quiet));
+	(void)loopback_rms(MICLIMIT_UNITY, 250, &s);
+	(void)loopback_rms(MICLIMIT_UNITY, 250, &s);
+	double quiet_up = loopback_rms(MICLIMIT_UNITY, 250, &s);	// the level is kept from call to call
+	double db = 20 * log10(normal / quiet_up);
+	CHECK(db > -3 && db < 6, "the quiet call plays %.1f dB under an ordinary one", db);
+	imbeVoiceGetStats(&s);
+	CHECK(s.rx_gain_q8 > miclimit_db_q8(12), "the gain reported: %u", (unsigned)s.rx_gain_q8);
+	double loud = loopback_rms(MICLIMIT_UNITY, 7000, &s);
+	int loud_peak = loop_spk_peak;
+	loop_level = false;
+	db = 20 * log10(loud / loopback_rms(MICLIMIT_UNITY, 7000, &s));
+	CHECK(loud_peak <= loop_spk_peak, "a loud call after a quiet one: peak %d, as decoded %d", loud_peak, loop_spk_peak);
+	CHECK(db > -0.5 && db < 0.5, "the loud call plays %.1f dB off its own level", db);
+
+	// The end switches it off for the path's next user
+	begin();
+	imbeVoiceSetSpkLevel(true);
+	double off = loopback_rms(MICLIMIT_UNITY, 250, &s);
+	CHECK(fabs(20 * log10(off / quiet)) < 0.5, "still on after the end: rms %.1f against %.1f", off, quiet);
+}
+
+// The level follower alone: noise under the floor and pauses leave the gain, a quieter talker is still followed
+static void testLevelFollower(void)
+{
+	voice_level_t l = { 0 };
+	int16_t speech[AUDIO_BLOCK_SAMPLES], pause[AUDIO_BLOCK_SAMPLES], hiss[AUDIO_BLOCK_SAMPLES];
+	for (int i = 0; i < AUDIO_BLOCK_SAMPLES; i++) {
+		speech[i] = (int16_t)(i % 2 != 0 ? 2048 : -2048);
+		pause[i] = (int16_t)(speech[i] / 16);
+		hiss[i] = (int16_t)(i % 2 != 0 ? 20 : -20);
+	}
+	voice_level_start(&l);
+	for (int i = 0; i < 500; i++)
+		(void)voice_level_block(&l, speech, AUDIO_BLOCK_SAMPLES);
+	uint16_t g = voice_level_block(&l, speech, AUDIO_BLOCK_SAMPLES);
+	CHECK(g >= 8 * MICLIMIT_UNITY && g < 9 * MICLIMIT_UNITY, "speech 18 dB down: gain %u", g);
+	for (int i = 0; i < 500; i++)
+		(void)voice_level_block(&l, hiss, AUDIO_BLOCK_SAMPLES);
+	CHECK(voice_level_block(&l, hiss, AUDIO_BLOCK_SAMPLES) <= g + g / 32, "hiss under the floor moved the gain");
+	for (int i = 0; i < 25; i++)
+		(void)voice_level_block(&l, pause, AUDIO_BLOCK_SAMPLES);
+	uint16_t p = voice_level_block(&l, pause, AUDIO_BLOCK_SAMPLES);
+	CHECK(p < g + g / 8, "a half second pause raised the gain from %u to %u", g, p);
+	for (int i = 0; i < AUDIO_BLOCK_SAMPLES; i++)
+		speech[i] = (int16_t)(i % 2 != 0 ? 32767 : -32768);
+	CHECK(voice_level_block(&l, speech, AUDIO_BLOCK_SAMPLES) == MICLIMIT_UNITY, "a full scale block is lifted");
+	for (int i = 0; i < 3000; i++)
+		(void)voice_level_block(&l, pause, AUDIO_BLOCK_SAMPLES);
+	CHECK(voice_level_block(&l, pause, AUDIO_BLOCK_SAMPLES) == miclimit_db_q8(VLEVEL_MAX_DB), "the most gain");
+}
+
 // A beep's own stream left the speaker route on and the transmission took the running stream over (#705): the
 // first block gives the route back
 static void testRouteTakeover(void)
@@ -527,6 +592,8 @@ int main(void)
 	testTransmit();
 	testMicGainLimiter();
 	testSpkVoiceGain();
+	testSpkLevel();
+	testLevelFollower();
 	testRouteTakeover();
 	testTxFlushesRx();
 	testPollAfterManyCalls();

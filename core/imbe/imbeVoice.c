@@ -5,6 +5,7 @@
 #if CONFIG_IMBE	// the whole file
 #include "imbeVoice.h"
 #include "dsp/miclimit.h"
+#include "dsp/voice_level.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -49,6 +50,8 @@ static uint32_t cb_call_frames;
 static miclimit_t cb_limit;		// the mic gain's limiter, for the transmission cb_tx_gen
 static miclimit_t cb_spk_limit;		// decoded voice's gain on the speaker (spk_gain_q8; audio callback)
 static volatile uint16_t spk_gain_q8 = MICLIMIT_UNITY;	// imbeVoiceSetSpkGainQ8
+static volatile bool spk_level;		// imbeVoiceSetSpkLevel
+static voice_level_t cb_level;		// the voice's level, kept from call to call (audio callback)
 
 static imbe_voice_stats_t stats;
 static imbe_voice_mixer_t mixer;
@@ -298,7 +301,14 @@ void imbeVoiceAudioBlock(const int16_t *mic, int16_t *spk, void *ctx)
 		}
 		rx_block(spk);
 		// the voice's gain before the beeps are mixed in
-		miclimit_play_block(&cb_spk_limit, LOAD(spk_gain_q8), cb_playing, spk, AUDIO_BLOCK_SAMPLES);
+		uint16_t gain = LOAD(spk_gain_q8);
+		if (LOAD(spk_level)) {
+			gain = voice_level_play_q8(&cb_level, gain, cb_playing, spk, AUDIO_BLOCK_SAMPLES);
+		}
+		miclimit_play_block(&cb_spk_limit, gain, cb_playing, spk, AUDIO_BLOCK_SAMPLES);
+		if (cb_playing) {
+			stats.rx_gain_q8 = cb_spk_limit.gain_q8;
+		}
 	}
 	imbe_voice_mixer_t mix = LOAD(mixer);
 	if (mix != NULL && mix(spk)) {
@@ -392,6 +402,7 @@ void imbeVoiceEnd(void)
 		}
 	}
 	streaming = false;
+	STORE(spk_level, false);	// the next user of the path asks for it again
 	STORE(mem, (imbe_voice_mem_t *)NULL);
 }
 
@@ -413,6 +424,11 @@ void imbeVoiceSetMicGate(imbe_voice_mic_gate_t g)
 void imbeVoiceSetSpkGainQ8(uint16_t q8)
 {
 	STORE(spk_gain_q8, q8);
+}
+
+void imbeVoiceSetSpkLevel(bool on)
+{
+	STORE(spk_level, on);
 }
 
 void imbeVoiceGetStats(imbe_voice_stats_t *out)

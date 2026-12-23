@@ -38,6 +38,7 @@ _Static_assert(P25_VOICE_FRAMES <= IMBE_VOICE_PRIME_MAX, "one LDU primes the voi
 #define P25_P2_RX	1
 #include "p25/p25p2_rx.h"
 #include "radio/voice_play.h"
+#include "dmr/ambe/ambeVoice.h"	// ambeVoiceSetSpkLevel
 
 // The receiver on the slot followed, in the voice path's memory (the Phase 1 engine and voice path are stopped). Its
 // hooks run in the provider's task and leave the follower's news for the radio task
@@ -733,6 +734,7 @@ static void p2_open(p25_mem_t *m, uint8_t slot, const p25_engine_cfg_t *cfg, boo
 	p->voice_seen = p2_total.voice;
 	p25p2_rx_open(&p->rx, slot, known ? &sys : NULL);
 	p->why = P25P2_WHY_NO_SIGNAL;
+	ambeVoiceSetSpkLevel(true);	// as Phase 1's
 	voice_play_open();
 	p2_on = true;
 	if (!air_session_open(&p->session, board.air, &p25p2_air_mode, &p->rx, p->frame, NULL, P25P2_BURST_SYMS, &p2_ops,
@@ -752,6 +754,7 @@ static void p2_close(p25_mem_t *m)
 	stats.voice_bad += (uint16_t)(p->rx.stats.voice_bad - p2_total.voice_bad);
 	p2_total = p->rx.stats;
 	voice_play_close();
+	ambeVoiceSetSpkLevel(false);
 #ifdef HAL_VOCODER_LEND_BYTES
 	size_t len;
 	(void)board.vocoder->lend(&len);	// its decoder's state is P25's again: the vocoder builds it anew after
@@ -768,6 +771,7 @@ static void p1_again(p25_mem_t *m, const p25_engine_cfg_t *cfg)
 
 #if CONFIG_IMBE
 	imbeVoiceBegin(&m->voice, P25_VOICE_FRAMES, TX_FRAMES);
+	imbeVoiceSetSpkLevel(true);
 #endif
 	if (!p25_engine_begin(&m->eng, board.air, &c, &h, NULL))
 		stats.begin_fails++;
@@ -1128,6 +1132,7 @@ static bool __attribute__((noinline)) engine_begin(const channel_t *ch, uint16_t
 		radio_p25_params(ch, number, own_id, &cfg);
 #if CONFIG_IMBE
 	imbeVoiceBegin(&mem->voice, P25_VOICE_FRAMES, TX_FRAMES);	// a call plays once a whole LDU is queued
+	imbeVoiceSetSpkLevel(true);	// consoles send some calls far quieter than a radio does
 	hooks = &voice_hooks;
 #endif
 	conv_hz = ch->rx_hz;

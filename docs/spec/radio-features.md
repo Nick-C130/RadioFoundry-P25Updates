@@ -687,7 +687,8 @@ the radio. No new view field: `follow_volume` already filters the knob (2 %, the
 **Decoded voice's gain.** A board whose speaker plays decoded digital voice quieter than its FM sets
 `hal_radio_t.spk_voice_db`: that many dB on DMR's, NXDN's and P25's decoded voice at every step, through the peak limiter
 of 3.6 (`core/dsp/miclimit.h`), so loud speech is held under full scale rather than clipped. The gain goes on before
-beeps are mixed in, so beeps keep their level. 0 = as decoded. Tests: `imbeVoiceTest` (`testSpkVoiceGain`).
+beeps are mixed in, so beeps keep their level. 0 = as decoded. P25 adds a gain of its own that brings quiet calls up to
+an ordinary level ([p25.md](p25.md) 5). Tests: `imbeVoiceTest` (`testSpkVoiceGain`, `testSpkLevel`).
 
 ### 4.2a Speaker outputs (CONFIG_SPEAKER_SELECT)
 
